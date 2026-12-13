@@ -1,0 +1,902 @@
+<!DOCTYPE html>
+<html lang="pt-BR">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>Finanças Pessoais</title>
+  <script src="https://cdn.tailwindcss.com"></script>
+  <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2"></script>
+  <style>
+    body { font-family: Arial, -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, sans-serif; }
+    .tabular-nums { font-variant-numeric: tabular-nums; }
+    /* Carrossel horizontal limpo */
+    .carousel-track {
+      scroll-snap-type: x mandatory;
+      scroll-behavior: smooth;
+      -webkit-overflow-scrolling: touch;
+      scrollbar-width: none;
+    }
+    .carousel-track::-webkit-scrollbar { display: none; }
+    .carousel-card {
+      scroll-snap-align: start;
+      flex: 0 0 100%;
+    }
+    @media (min-width: 768px) {
+      .carousel-card { flex: 0 0 calc(50% - 0.5rem); }
+    }
+    @media (min-width: 1180px) {
+      .carousel-card { flex: 0 0 calc(33.333% - 0.67rem); }
+    }
+  </style>
+</head>
+<body class="bg-slate-50 text-slate-800 min-h-screen">
+
+  <!-- ==================== TELA DE LOGIN ==================== -->
+  <div id="auth-screen" class="min-h-screen flex items-center justify-center p-4">
+    <div class="bg-white w-full max-w-md rounded-2xl shadow-lg border border-slate-200 p-8">
+      <div class="text-center mb-6">
+        <div class="inline-flex items-center justify-center w-12 h-12 rounded-xl bg-slate-900 text-white font-bold text-xl mb-3">R$</div>
+        <h1 class="text-2xl font-bold text-slate-900">Finanças Pessoais</h1>
+        <p class="text-sm text-slate-500 mt-1">Acesse com sua conta do Supabase</p>
+      </div>
+
+      <div id="config-warning" class="hidden mb-4 p-3 rounded-xl bg-amber-50 border border-amber-200 text-amber-800 text-xs">
+        <strong>Configuração pendente:</strong> edite o arquivo <code>index.html</code> e preencha <code>SUPABASE_URL</code> e <code>SUPABASE_ANON_KEY</code>.
+      </div>
+
+      <form id="login-form" class="space-y-4">
+        <div>
+          <label class="block text-xs font-semibold text-slate-600 uppercase mb-1">E-mail</label>
+          <input id="login-email" type="email" required placeholder="seu@email.com"
+            class="w-full px-3.5 py-2.5 rounded-xl border border-slate-300 focus:outline-none focus:ring-2 focus:ring-slate-900 text-sm" />
+        </div>
+        <div>
+          <label class="block text-xs font-semibold text-slate-600 uppercase mb-1">Senha</label>
+          <input id="login-password" type="password" required placeholder="••••••••"
+            class="w-full px-3.5 py-2.5 rounded-xl border border-slate-300 focus:outline-none focus:ring-2 focus:ring-slate-900 text-sm" />
+        </div>
+        <p id="login-error" class="hidden text-xs text-rose-600 font-medium"></p>
+        <button type="submit" id="login-btn"
+          class="w-full py-2.5 px-4 rounded-xl bg-slate-900 hover:bg-slate-800 text-white font-semibold text-sm transition cursor-pointer">
+          Entrar
+        </button>
+      </form>
+    </div>
+  </div>
+
+  <!-- ==================== APP PRINCIPAL ==================== -->
+  <div id="app-screen" class="hidden max-w-6xl mx-auto px-4 py-5 sm:py-7">
+
+    <!-- Header & Navegação de Mês -->
+    <header class="flex flex-col sm:flex-row sm:items-center sm:justify-between gap-3 mb-5">
+      <div class="flex items-center justify-between">
+        <div>
+          <h1 class="text-xl sm:text-2xl font-bold text-slate-900 tracking-tight">Controle Financeiro</h1>
+          <p class="text-xs text-slate-500" id="user-email-label"></p>
+        </div>
+        <button id="btn-logout-mobile"
+          class="sm:hidden px-3 py-1.5 rounded-xl bg-slate-200 text-xs font-semibold text-slate-700 cursor-pointer">
+          Sair
+        </button>
+      </div>
+
+      <div class="flex flex-wrap items-center gap-2">
+        <div class="flex items-center bg-white border border-slate-200 rounded-xl shadow-sm p-1">
+          <button id="btn-prev-month" title="Mês anterior"
+            class="px-2.5 py-1 rounded-lg hover:bg-slate-100 text-slate-700 font-bold text-sm cursor-pointer">&larr;</button>
+          <input id="month-picker" type="month"
+            class="px-2 py-1 text-sm font-semibold text-slate-900 focus:outline-none bg-transparent cursor-pointer" />
+          <button id="btn-next-month" title="Próximo mês"
+            class="px-2.5 py-1 rounded-lg hover:bg-slate-100 text-slate-700 font-bold text-sm cursor-pointer">&rarr;</button>
+        </div>
+        <button id="btn-today"
+          class="px-3 py-2 rounded-xl bg-white border border-slate-200 hover:bg-slate-100 text-xs font-semibold text-slate-700 shadow-sm cursor-pointer">
+          Atual
+        </button>
+        <button id="btn-open-lancamento"
+          class="px-3.5 py-2 rounded-xl bg-slate-900 hover:bg-slate-800 text-white text-xs font-semibold shadow-sm cursor-pointer">
+          + Lançar
+        </button>
+        <button id="btn-logout"
+          class="hidden sm:inline-block px-3 py-2 rounded-xl bg-slate-200 hover:bg-slate-300 text-xs font-semibold text-slate-700 cursor-pointer">
+          Sair
+        </button>
+      </div>
+    </header>
+
+    <!-- Toast de Feedback -->
+    <div id="toast" class="hidden fixed bottom-5 right-5 z-50 px-4 py-2.5 rounded-xl bg-slate-900 text-white text-sm font-medium shadow-lg"></div>
+
+    <!-- ==================== RESUMO PRINCIPAL (ACIMA DA DOBRA) ==================== -->
+    <section class="grid grid-cols-2 lg:grid-cols-4 gap-3 sm:gap-4 mb-6">
+      <!-- Créditos -->
+      <div class="bg-white rounded-2xl p-4 sm:p-5 border border-slate-200 shadow-sm">
+        <span class="text-[11px] sm:text-xs font-bold uppercase tracking-wide text-slate-500">Créditos do Mês</span>
+        <p id="kpi-creditos" class="text-lg sm:text-2xl font-bold text-emerald-600 mt-1 tabular-nums">R$ 0,00</p>
+        <p id="kpi-resultado" class="text-[11px] sm:text-xs text-slate-500 mt-1 tabular-nums">Resultado: R$ 0,00</p>
+      </div>
+
+      <!-- Débitos -->
+      <div class="bg-white rounded-2xl p-4 sm:p-5 border border-slate-200 shadow-sm">
+        <span class="text-[11px] sm:text-xs font-bold uppercase tracking-wide text-slate-500">Débitos do Mês</span>
+        <p id="kpi-debitos" class="text-lg sm:text-2xl font-bold text-rose-600 mt-1 tabular-nums">R$ 0,00</p>
+        <p id="kpi-debitos-count" class="text-[11px] sm:text-xs text-slate-500 mt-1">0 lançamentos</p>
+      </div>
+
+      <!-- Saldo em Conta -->
+      <div class="bg-white rounded-2xl p-4 sm:p-5 border border-slate-200 shadow-sm">
+        <div class="flex items-center justify-between gap-1">
+          <span class="text-[11px] sm:text-xs font-bold uppercase tracking-wide text-slate-500">Conta Corrente</span>
+          <button id="btn-edit-saldo" class="text-[11px] sm:text-xs font-semibold text-indigo-600 hover:underline cursor-pointer">Editar</button>
+        </div>
+        <p id="kpi-saldo-conta" class="text-lg sm:text-2xl font-bold text-slate-900 mt-1 tabular-nums">R$ 0,00</p>
+        <p class="text-[11px] sm:text-xs text-slate-500 mt-1 truncate">Invest.: <span id="kpi-investimentos" class="font-semibold text-slate-700 tabular-nums">R$ 0,00</span></p>
+      </div>
+
+      <!-- Patrimônio Mensal -->
+      <div class="bg-slate-900 text-white rounded-2xl p-4 sm:p-5 shadow-sm">
+        <span class="text-[11px] sm:text-xs font-bold uppercase tracking-wide text-slate-300">Patrimônio Mensal</span>
+        <p id="kpi-patrimonio" class="text-lg sm:text-2xl font-bold mt-1 tabular-nums">R$ 0,00</p>
+        <p id="kpi-variacao" class="text-[11px] sm:text-xs text-slate-300 mt-1 tabular-nums truncate">Variação: --</p>
+      </div>
+    </section>
+
+    <!-- ==================== BARRA DE CONTROLE DO CARROSSEL ==================== -->
+    <div class="flex items-center justify-between gap-2 mb-3">
+      <div class="flex items-center gap-1.5 overflow-x-auto" id="carousel-pills">
+        <button data-slide="0" class="carousel-pill px-3.5 py-1.5 rounded-full text-xs font-bold transition cursor-pointer bg-slate-900 text-white">
+          Créditos
+        </button>
+        <button data-slide="1" class="carousel-pill px-3.5 py-1.5 rounded-full text-xs font-bold transition cursor-pointer bg-white border border-slate-200 text-slate-600 hover:bg-slate-100">
+          Débitos
+        </button>
+        <button data-slide="2" class="carousel-pill px-3.5 py-1.5 rounded-full text-xs font-bold transition cursor-pointer bg-white border border-slate-200 text-slate-600 hover:bg-slate-100">
+          Investimentos
+        </button>
+      </div>
+
+      <div class="flex items-center gap-1.5 shrink-0">
+        <button id="carousel-prev" title="Card anterior"
+          class="w-8 h-8 flex items-center justify-center rounded-full bg-white border border-slate-200 hover:bg-slate-100 text-slate-700 font-bold text-sm shadow-sm cursor-pointer">&lsaquo;</button>
+        <button id="carousel-next" title="Próximo card"
+          class="w-8 h-8 flex items-center justify-center rounded-full bg-white border border-slate-200 hover:bg-slate-100 text-slate-700 font-bold text-sm shadow-sm cursor-pointer">&rsaquo;</button>
+      </div>
+    </div>
+
+    <!-- ==================== CARROSSEL DE CARDS ==================== -->
+    <div id="carousel-track" class="carousel-track flex gap-4 overflow-x-auto pb-3">
+
+      <!-- CARD 1: CRÉDITOS -->
+      <article class="carousel-card bg-white rounded-2xl border border-slate-200 shadow-sm flex flex-col overflow-hidden min-h-[380px]">
+        <div class="px-5 py-3.5 border-b border-slate-100 flex items-center justify-between bg-emerald-50/70">
+          <div>
+            <h2 class="text-sm font-bold text-emerald-900 uppercase">Créditos / Receitas</h2>
+            <span id="badge-creditos" class="text-xs font-bold text-emerald-700 tabular-nums">R$ 0,00</span>
+          </div>
+          <button onclick="openLancamentoModal('credito')"
+            class="px-2.5 py-1 rounded-lg bg-emerald-600 hover:bg-emerald-700 text-white text-xs font-semibold cursor-pointer">
+            + Crédito
+          </button>
+        </div>
+        <div class="flex-1 overflow-y-auto max-h-[460px]">
+          <table class="w-full text-sm text-left">
+            <tbody id="tbody-creditos" class="divide-y divide-slate-100"></tbody>
+          </table>
+        </div>
+      </article>
+
+      <!-- CARD 2: DÉBITOS -->
+      <article class="carousel-card bg-white rounded-2xl border border-slate-200 shadow-sm flex flex-col overflow-hidden min-h-[380px]">
+        <div class="px-5 py-3.5 border-b border-slate-100 flex items-center justify-between bg-rose-50/70">
+          <div>
+            <h2 class="text-sm font-bold text-rose-900 uppercase">Débitos / Despesas</h2>
+            <span id="badge-debitos" class="text-xs font-bold text-rose-700 tabular-nums">R$ 0,00</span>
+          </div>
+          <button onclick="openLancamentoModal('debito')"
+            class="px-2.5 py-1 rounded-lg bg-rose-600 hover:bg-rose-700 text-white text-xs font-semibold cursor-pointer">
+            + Débito
+          </button>
+        </div>
+        <div class="flex-1 overflow-y-auto max-h-[460px]">
+          <table class="w-full text-sm text-left">
+            <tbody id="tbody-debitos" class="divide-y divide-slate-100"></tbody>
+          </table>
+        </div>
+      </article>
+
+      <!-- CARD 3: INVESTIMENTOS -->
+      <article class="carousel-card bg-white rounded-2xl border border-slate-200 shadow-sm flex flex-col overflow-hidden min-h-[380px]">
+        <div class="px-5 py-3.5 border-b border-slate-100 flex items-center justify-between bg-indigo-50/70">
+          <div>
+            <h2 class="text-sm font-bold text-indigo-900 uppercase">Investimentos & Ativos</h2>
+            <span id="badge-investimentos" class="text-xs font-bold text-indigo-700 tabular-nums">R$ 0,00</span>
+          </div>
+          <div class="flex items-center gap-1.5">
+            <button id="btn-copiar-inv" title="Copiar saldos do mês anterior"
+              class="px-2 py-1 rounded-lg bg-white border border-indigo-200 hover:bg-indigo-100 text-indigo-700 text-[11px] font-semibold cursor-pointer">
+              Copiar ant.
+            </button>
+            <button onclick="openInvestimentoModal()"
+              class="px-2.5 py-1 rounded-lg bg-indigo-600 hover:bg-indigo-700 text-white text-xs font-semibold cursor-pointer">
+              + Ativo
+            </button>
+          </div>
+        </div>
+        <div id="lista-investimentos" class="flex-1 overflow-y-auto max-h-[460px] divide-y divide-slate-100"></div>
+      </article>
+
+    </div>
+  </div>
+
+  <!-- ==================== MODAL: NOVO LANÇAMENTO ==================== -->
+  <div id="modal-lancamento" class="hidden fixed inset-0 z-50 bg-slate-900/50 backdrop-blur-xs flex items-center justify-center p-4">
+    <div class="bg-white w-full max-w-md rounded-2xl shadow-xl border border-slate-200 overflow-hidden">
+      <div class="px-5 py-4 border-b border-slate-100 flex items-center justify-between">
+        <h3 class="text-base font-bold text-slate-900">Novo Lançamento</h3>
+        <button onclick="closeModal('modal-lancamento')" class="text-slate-400 hover:text-slate-700 text-xl leading-none cursor-pointer">&times;</button>
+      </div>
+
+      <form id="form-lancamento" class="p-5 space-y-4">
+        <!-- Tipo -->
+        <div class="grid grid-cols-2 gap-2">
+          <button type="button" id="tipo-btn-debito" onclick="setLancamentoTipo('debito')"
+            class="py-2 rounded-xl text-sm font-bold border transition cursor-pointer">
+            Débito (-)
+          </button>
+          <button type="button" id="tipo-btn-credito" onclick="setLancamentoTipo('credito')"
+            class="py-2 rounded-xl text-sm font-bold border transition cursor-pointer">
+            Crédito (+)
+          </button>
+        </div>
+        <input type="hidden" id="lanc-tipo" value="debito" />
+
+        <!-- Categoria pré-existente + criação de nova -->
+        <div>
+          <div class="flex items-center justify-between mb-1">
+            <label class="text-xs font-semibold text-slate-600 uppercase">Tipo / Categoria</label>
+            <button type="button" id="btn-toggle-nova-cat"
+              class="text-xs font-semibold text-indigo-600 hover:underline cursor-pointer">
+              + Criar nova categoria
+            </button>
+          </div>
+          <select id="lanc-categoria-select" required
+            class="w-full px-3 py-2.5 rounded-xl border border-slate-300 text-sm bg-white focus:outline-none focus:ring-2 focus:ring-slate-900">
+          </select>
+
+          <!-- Box inline para criar nova categoria -->
+          <div id="nova-cat-box" class="hidden mt-2 p-3 rounded-xl bg-slate-50 border border-slate-200 space-y-2">
+            <p class="text-[11px] font-semibold text-slate-600">Nova categoria para <span id="nova-cat-tipo-label" class="font-bold">Débito</span>:</p>
+            <div class="flex gap-2">
+              <input id="nova-cat-input" type="text" placeholder="Ex: Petshop, Academia, Pedágio..."
+                class="flex-1 px-3 py-1.5 rounded-lg border border-slate-300 text-sm bg-white" />
+              <button type="button" id="btn-salvar-nova-cat"
+                class="px-3 py-1.5 rounded-lg bg-indigo-600 hover:bg-indigo-700 text-white text-xs font-semibold cursor-pointer">
+                Salvar
+              </button>
+            </div>
+          </div>
+        </div>
+
+        <!-- Valor -->
+        <div>
+          <label class="block text-xs font-semibold text-slate-600 uppercase mb-1">Valor (R$)</label>
+          <input id="lanc-valor" type="number" step="0.01" min="0.01" required placeholder="0,00"
+            class="w-full px-3.5 py-2.5 rounded-xl border border-slate-300 text-sm focus:outline-none focus:ring-2 focus:ring-slate-900" />
+        </div>
+
+        <!-- Descrição -->
+        <div>
+          <label class="block text-xs font-semibold text-slate-600 uppercase mb-1">Descrição (opcional)</label>
+          <input id="lanc-descricao" type="text" placeholder="Ex: Posto Shell, Droga Raia..."
+            class="w-full px-3.5 py-2.5 rounded-xl border border-slate-300 text-sm focus:outline-none focus:ring-2 focus:ring-slate-900" />
+        </div>
+
+        <!-- Atualizar saldo -->
+        <label class="flex items-center gap-2 text-xs text-slate-600 cursor-pointer select-none">
+          <input id="lanc-atualizar-saldo" type="checkbox" checked class="rounded border-slate-300" />
+          Somar/subtrair automaticamente do Saldo em Conta Corrente
+        </label>
+
+        <div class="flex justify-end gap-2 pt-2">
+          <button type="button" onclick="closeModal('modal-lancamento')"
+            class="px-4 py-2 rounded-xl bg-slate-100 hover:bg-slate-200 text-slate-700 text-sm font-semibold cursor-pointer">
+            Cancelar
+          </button>
+          <button type="submit"
+            class="px-5 py-2 rounded-xl bg-slate-900 hover:bg-slate-800 text-white text-sm font-semibold cursor-pointer">
+            Salvar Lançamento
+          </button>
+        </div>
+      </form>
+    </div>
+  </div>
+
+  <!-- ==================== MODAL: NOVO INVESTIMENTO ==================== -->
+  <div id="modal-investimento" class="hidden fixed inset-0 z-50 bg-slate-900/50 backdrop-blur-xs flex items-center justify-center p-4">
+    <div class="bg-white w-full max-w-md rounded-2xl shadow-xl border border-slate-200 overflow-hidden">
+      <div class="px-5 py-4 border-b border-slate-100 flex items-center justify-between">
+        <h3 class="text-base font-bold text-slate-900">Adicionar Investimento / Ativo</h3>
+        <button onclick="closeModal('modal-investimento')" class="text-slate-400 hover:text-slate-700 text-xl leading-none cursor-pointer">&times;</button>
+      </div>
+
+      <form id="form-investimento" class="p-5 space-y-4">
+        <div>
+          <label class="block text-xs font-semibold text-slate-600 uppercase mb-1">Nome do Ativo / Fundo</label>
+          <input id="inv-nome" type="text" required placeholder="Ex: Bitcoin, RF LP High, ETF IVV"
+            class="w-full px-3.5 py-2.5 rounded-xl border border-slate-300 text-sm focus:outline-none focus:ring-2 focus:ring-indigo-600" />
+        </div>
+        <div class="grid grid-cols-2 gap-3">
+          <div>
+            <label class="block text-xs font-semibold text-slate-600 uppercase mb-1">Classe</label>
+            <select id="inv-classe" class="w-full px-3 py-2.5 rounded-xl border border-slate-300 text-sm bg-white">
+              <option value="Renda Fixa">Renda Fixa</option>
+              <option value="Criptoativos">Criptoativos</option>
+              <option value="Ações / ETFs">Ações / ETFs</option>
+              <option value="Outros">Outros</option>
+            </select>
+          </div>
+          <div>
+            <label class="block text-xs font-semibold text-slate-600 uppercase mb-1">Saldo (R$)</label>
+            <input id="inv-valor" type="number" step="0.01" min="0.01" required placeholder="0,00"
+              class="w-full px-3.5 py-2.5 rounded-xl border border-slate-300 text-sm" />
+          </div>
+        </div>
+        <div class="flex justify-end gap-2 pt-2">
+          <button type="button" onclick="closeModal('modal-investimento')"
+            class="px-4 py-2 rounded-xl bg-slate-100 hover:bg-slate-200 text-slate-700 text-sm font-semibold cursor-pointer">
+            Cancelar
+          </button>
+          <button type="submit"
+            class="px-5 py-2 rounded-xl bg-indigo-600 hover:bg-indigo-700 text-white text-sm font-semibold cursor-pointer">
+            Salvar Ativo
+          </button>
+        </div>
+      </form>
+    </div>
+  </div>
+
+  <script>
+    // =========================================================================
+    // CONFIGURAÇÃO DO SUPABASE — PREENCHA COM AS CHAVES DO SEU PROJETO "personal"
+    // =========================================================================
+    const SUPABASE_URL = 'https://kqldhqyaajlfbvtsirbg.supabase.co';
+    const SUPABASE_ANON_KEY = 'sb_publishable_II2wLvzhbxd4UnEbJOLTlg_X0jPJuhU';
+
+    const isConfigured = SUPABASE_URL.startsWith('https://') && !SUPABASE_ANON_KEY.includes('COLE_SUA');
+    const supabaseClient = isConfigured ? window.supabase.createClient(SUPABASE_URL, SUPABASE_ANON_KEY) : null;
+
+    if (!isConfigured) {
+      document.getElementById('config-warning').classList.remove('hidden');
+    }
+
+    // Categorias pré-existentes (usadas como base e fallback local)
+    const DEFAULT_CATEGORIAS = {
+      credito: ['Salário', 'ASABB', 'Auxílio-creche', 'PLR', '13o', 'Rendimentos', 'Reembolso', 'Outros'],
+      debito: [
+        'Aluguel', 'Cartões', 'Combustível', 'Farmácia', 'Mercado', 'Luz', 'Escola',
+        'Diarista', 'Gasolina', 'Aporte extra CASSI', 'Seguro do carro', 'IRPF',
+        'OAB', 'IPVA', 'IPTU', 'Restaurantes', 'Saúde', 'Lazer', 'Vestuário',
+        'Assinaturas', 'Manutenção', 'Outros'
+      ]
+    };
+
+    let categoriasCache = {
+      credito: [...DEFAULT_CATEGORIAS.credito],
+      debito: [...DEFAULT_CATEGORIAS.debito]
+    };
+
+    const getCurrentYearMonth = () => {
+      const now = new Date();
+      return `${now.getFullYear()}-${String(now.getMonth() + 1).padStart(2, '0')}`;
+    };
+
+    let currentMonth = getCurrentYearMonth();
+    let currentSaldoConta = 0;
+
+    const brl = (v) => Number(v || 0).toLocaleString('pt-BR', { style: 'currency', currency: 'BRL' });
+
+    const showToast = (msg) => {
+      const t = document.getElementById('toast');
+      t.textContent = msg;
+      t.classList.remove('hidden');
+      clearTimeout(window.__toastTimer);
+      window.__toastTimer = setTimeout(() => t.classList.add('hidden'), 2600);
+    };
+
+    const shiftMonth = (ym, delta) => {
+      const [y, m] = ym.split('-').map(Number);
+      const d = new Date(y, m - 1 + delta, 1);
+      return `${d.getFullYear()}-${String(d.getMonth() + 1).padStart(2, '0')}`;
+    };
+
+    function escapeHtml(str) {
+      return String(str || '').replace(/[&<>"']/g, m => ({ '&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;' }[m]));
+    }
+
+    // ==================== CATEGORIAS (SUPABASE + FALLBACK LOCAL) ====================
+    async function loadCategorias() {
+      const localCustom = JSON.parse(localStorage.getItem('personal_custom_cats') || '{"credito":[],"debito":[]}');
+      const merged = {
+        credito: new Set([...DEFAULT_CATEGORIAS.credito, ...(localCustom.credito || [])]),
+        debito: new Set([...DEFAULT_CATEGORIAS.debito, ...(localCustom.debito || [])])
+      };
+
+      try {
+        const { data, error } = await supabaseClient.from('categorias').select('tipo, nome').order('nome');
+        if (!error && data) {
+          data.forEach(c => {
+            if (merged[c.tipo]) merged[c.tipo].add(c.nome);
+          });
+        }
+      } catch (_) {
+        // Tabela opcional: segue funcionando com lista padrão + localStorage
+      }
+
+      categoriasCache.credito = Array.from(merged.credito).sort((a, b) => a.localeCompare(b, 'pt-BR'));
+      categoriasCache.debito = Array.from(merged.debito).sort((a, b) => a.localeCompare(b, 'pt-BR'));
+      populateCategoriaSelect(document.getElementById('lanc-tipo').value);
+    }
+
+    function populateCategoriaSelect(tipo, selectedValue = null) {
+      const sel = document.getElementById('lanc-categoria-select');
+      const list = categoriasCache[tipo] || [];
+      sel.innerHTML = list.map(cat => `<option value="${escapeHtml(cat)}">${escapeHtml(cat)}</option>`).join('');
+      if (selectedValue && list.includes(selectedValue)) {
+        sel.value = selectedValue;
+      }
+    }
+
+    document.getElementById('btn-toggle-nova-cat').addEventListener('click', () => {
+      const box = document.getElementById('nova-cat-box');
+      const tipo = document.getElementById('lanc-tipo').value;
+      document.getElementById('nova-cat-tipo-label').textContent = tipo === 'credito' ? 'Crédito' : 'Débito';
+      box.classList.toggle('hidden');
+      if (!box.classList.contains('hidden')) {
+        document.getElementById('nova-cat-input').focus();
+      }
+    });
+
+    document.getElementById('btn-salvar-nova-cat').addEventListener('click', async () => {
+      const input = document.getElementById('nova-cat-input');
+      const nome = input.value.trim();
+      const tipo = document.getElementById('lanc-tipo').value;
+      if (!nome) return;
+
+      // Salva no Supabase (se a tabela categorias existir)
+      try {
+        await supabaseClient.from('categorias').upsert({ tipo, nome }, { onConflict: 'tipo,nome' });
+      } catch (_) {}
+
+      // Salva também em localStorage como garantia
+      const localCustom = JSON.parse(localStorage.getItem('personal_custom_cats') || '{"credito":[],"debito":[]}');
+      if (!localCustom[tipo].includes(nome)) {
+        localCustom[tipo].push(nome);
+        localStorage.setItem('personal_custom_cats', JSON.stringify(localCustom));
+      }
+
+      if (!categoriasCache[tipo].includes(nome)) {
+        categoriasCache[tipo].push(nome);
+        categoriasCache[tipo].sort((a, b) => a.localeCompare(b, 'pt-BR'));
+      }
+
+      populateCategoriaSelect(tipo, nome);
+      input.value = '';
+      document.getElementById('nova-cat-box').classList.add('hidden');
+      showToast(`Categoria "${nome}" criada!`);
+    });
+
+    // ==================== AUTENTICAÇÃO ====================
+    async function checkSession() {
+      if (!supabaseClient) return;
+      const { data: { session } } = await supabaseClient.auth.getSession();
+      toggleScreens(session);
+    }
+
+    function toggleScreens(session) {
+      const authEl = document.getElementById('auth-screen');
+      const appEl = document.getElementById('app-screen');
+      if (session) {
+        authEl.classList.add('hidden');
+        appEl.classList.remove('hidden');
+        document.getElementById('user-email-label').textContent = session.user.email;
+        document.getElementById('month-picker').value = currentMonth;
+        loadCategorias();
+        loadMonthData(currentMonth);
+      } else {
+        authEl.classList.remove('hidden');
+        appEl.classList.add('hidden');
+      }
+    }
+
+    document.getElementById('login-form').addEventListener('submit', async (e) => {
+      e.preventDefault();
+      if (!supabaseClient) return alert('Preencha SUPABASE_URL e SUPABASE_ANON_KEY no arquivo index.html.');
+      const email = document.getElementById('login-email').value.trim();
+      const password = document.getElementById('login-password').value;
+      const errEl = document.getElementById('login-error');
+      errEl.classList.add('hidden');
+
+      const { data, error } = await supabaseClient.auth.signInWithPassword({ email, password });
+      if (error) {
+        errEl.textContent = 'Erro ao entrar: ' + error.message;
+        errEl.classList.remove('hidden');
+      } else {
+        toggleScreens(data.session);
+      }
+    });
+
+    const handleLogout = async () => {
+      await supabaseClient.auth.signOut();
+      toggleScreens(null);
+    };
+    document.getElementById('btn-logout').addEventListener('click', handleLogout);
+    document.getElementById('btn-logout-mobile').addEventListener('click', handleLogout);
+
+    // ==================== CARREGAMENTO DE DADOS ====================
+    async function ensureMonthExists(ym) {
+      const { data, error } = await supabaseClient
+        .from('meses')
+        .select('ano_mes, saldo_conta')
+        .eq('ano_mes', ym)
+        .maybeSingle();
+
+      if (error) throw error;
+      if (data) return data;
+
+      const { data: created, error: insertErr } = await supabaseClient
+        .from('meses')
+        .insert({ ano_mes: ym, saldo_conta: 0 })
+        .select()
+        .single();
+      if (insertErr) throw insertErr;
+      return created;
+    }
+
+    async function getPatrimonioMes(ym) {
+      const [mesRes, invRes] = await Promise.all([
+        supabaseClient.from('meses').select('saldo_conta').eq('ano_mes', ym).maybeSingle(),
+        supabaseClient.from('investimentos').select('valor').eq('ano_mes', ym)
+      ]);
+      if (!mesRes.data && (!invRes.data || invRes.data.length === 0)) return null;
+      const saldo = Number(mesRes.data?.saldo_conta || 0);
+      const inv = (invRes.data || []).reduce((acc, i) => acc + Number(i.valor), 0);
+      return saldo + inv;
+    }
+
+    async function loadMonthData(ym) {
+      currentMonth = ym;
+      document.getElementById('month-picker').value = ym;
+
+      try {
+        const mesInfo = await ensureMonthExists(ym);
+        currentSaldoConta = Number(mesInfo.saldo_conta || 0);
+
+        const [lancRes, invRes, prevPatrimonio] = await Promise.all([
+          supabaseClient.from('lancamentos').select('*').eq('ano_mes', ym).order('created_at', { ascending: true }),
+          supabaseClient.from('investimentos').select('*').eq('ano_mes', ym).order('nome', { ascending: true }),
+          getPatrimonioMes(shiftMonth(ym, -1))
+        ]);
+
+        if (lancRes.error) throw lancRes.error;
+        if (invRes.error) throw invRes.error;
+
+        // Oculta valores zerados (ex: PLR, 13o com valor 0)
+        const creditos = lancRes.data.filter(l => l.tipo === 'credito' && Number(l.valor) > 0);
+        const debitos = lancRes.data.filter(l => l.tipo === 'debito' && Number(l.valor) > 0);
+        const investimentos = invRes.data.filter(i => Number(i.valor) > 0);
+
+        const totalCreditos = creditos.reduce((s, x) => s + Number(x.valor), 0);
+        const totalDebitos = debitos.reduce((s, x) => s + Number(x.valor), 0);
+        const resultado = totalCreditos - totalDebitos;
+        const totalInvest = investimentos.reduce((s, x) => s + Number(x.valor), 0);
+        const patrimonio = currentSaldoConta + totalInvest;
+
+        // KPIs
+        document.getElementById('kpi-creditos').textContent = brl(totalCreditos);
+        document.getElementById('badge-creditos').textContent = brl(totalCreditos);
+        document.getElementById('kpi-debitos').textContent = brl(totalDebitos);
+        document.getElementById('badge-debitos').textContent = brl(totalDebitos);
+        document.getElementById('kpi-debitos-count').textContent = `${debitos.length} lançamento(s)`;
+
+        const resEl = document.getElementById('kpi-resultado');
+        resEl.textContent = `Resultado: ${resultado >= 0 ? '+' : ''}${brl(resultado)}`;
+        resEl.className = `text-[11px] sm:text-xs mt-1 tabular-nums font-semibold ${resultado >= 0 ? 'text-emerald-600' : 'text-rose-600'}`;
+
+        document.getElementById('kpi-saldo-conta').textContent = brl(currentSaldoConta);
+        document.getElementById('kpi-investimentos').textContent = brl(totalInvest);
+        document.getElementById('badge-investimentos').textContent = brl(totalInvest);
+        document.getElementById('kpi-patrimonio').textContent = brl(patrimonio);
+
+        const varEl = document.getElementById('kpi-variacao');
+        if (prevPatrimonio !== null && prevPatrimonio !== 0) {
+          const diff = patrimonio - prevPatrimonio;
+          const pct = (diff / prevPatrimonio) * 100;
+          const sign = diff >= 0 ? '+' : '';
+          varEl.textContent = `${sign}${brl(diff)} (${sign}${pct.toFixed(1)}%) vs ant.`;
+          varEl.className = `text-[11px] sm:text-xs mt-1 tabular-nums truncate ${diff >= 0 ? 'text-emerald-400' : 'text-rose-400'}`;
+        } else {
+          varEl.textContent = 'Sem base no mês anterior';
+          varEl.className = 'text-[11px] sm:text-xs mt-1 text-slate-400';
+        }
+
+        renderLancamentos('tbody-creditos', creditos, 'text-emerald-700');
+        renderLancamentos('tbody-debitos', debitos, 'text-rose-700');
+        renderInvestimentos(investimentos);
+      } catch (err) {
+        console.error(err);
+        showToast('Erro ao carregar dados: ' + err.message);
+      }
+    }
+
+    function renderLancamentos(tbodyId, items, colorClass) {
+      const tbody = document.getElementById(tbodyId);
+      if (!items.length) {
+        tbody.innerHTML = `<tr><td class="px-5 py-8 text-xs text-slate-400 text-center">Nenhum valor lançado neste mês.</td></tr>`;
+        return;
+      }
+      tbody.innerHTML = items.map(item => `
+        <tr class="hover:bg-slate-50 transition">
+          <td class="px-4 py-3">
+            <div class="font-semibold text-slate-800 text-sm">${escapeHtml(item.categoria)}</div>
+            ${item.descricao ? `<div class="text-xs text-slate-500">${escapeHtml(item.descricao)}</div>` : ''}
+          </td>
+          <td class="px-3 py-3 text-right font-bold tabular-nums text-sm whitespace-nowrap ${colorClass}">${brl(item.valor)}</td>
+          <td class="px-3 py-3 text-right whitespace-nowrap">
+            <button onclick="editLancamento('${item.id}', '${escapeHtml(item.categoria)}', '${item.tipo}', ${Number(item.valor)})"
+              class="text-xs text-indigo-600 hover:underline font-semibold mr-2 cursor-pointer">Editar</button>
+            <button onclick="deleteLancamento('${item.id}', '${item.tipo}', ${Number(item.valor)})"
+              class="text-xs text-slate-400 hover:text-rose-600 font-semibold cursor-pointer">Excluir</button>
+          </td>
+        </tr>
+      `).join('');
+    }
+
+    function renderInvestimentos(items) {
+      const container = document.getElementById('lista-investimentos');
+      if (!items.length) {
+        container.innerHTML = `<div class="p-8 text-xs text-slate-400 text-center">Nenhum investimento com saldo neste mês.</div>`;
+        return;
+      }
+      container.innerHTML = items.map(inv => `
+        <div class="px-5 py-3.5 flex items-center justify-between gap-2 hover:bg-slate-50">
+          <div>
+            <div class="font-semibold text-sm text-slate-800">${escapeHtml(inv.nome)}</div>
+            <span class="inline-block text-[11px] px-2 py-0.5 rounded-full bg-slate-100 text-slate-600 font-medium mt-0.5">${escapeHtml(inv.classe)}</span>
+          </div>
+          <div class="text-right">
+            <div class="font-bold text-sm text-slate-900 tabular-nums">${brl(inv.valor)}</div>
+            <div class="flex justify-end gap-2 mt-0.5">
+              <button onclick="editInvestimento('${inv.id}', '${escapeHtml(inv.nome)}', ${Number(inv.valor)})"
+                class="text-xs text-indigo-600 hover:underline cursor-pointer">Editar</button>
+              <button onclick="deleteInvestimento('${inv.id}')"
+                class="text-xs text-slate-400 hover:text-rose-600 cursor-pointer">Excluir</button>
+            </div>
+          </div>
+        </div>
+      `).join('');
+    }
+
+    // ==================== MODAIS ====================
+    window.openLancamentoModal = (tipo = 'debito') => {
+      setLancamentoTipo(tipo);
+      document.getElementById('nova-cat-box').classList.add('hidden');
+      document.getElementById('modal-lancamento').classList.remove('hidden');
+      setTimeout(() => document.getElementById('lanc-valor').focus(), 50);
+    };
+
+    window.openInvestimentoModal = () => {
+      document.getElementById('modal-investimento').classList.remove('hidden');
+      setTimeout(() => document.getElementById('inv-nome').focus(), 50);
+    };
+
+    window.closeModal = (id) => {
+      document.getElementById(id).classList.add('hidden');
+    };
+
+    window.setLancamentoTipo = (tipo) => {
+      document.getElementById('lanc-tipo').value = tipo;
+      const btnDeb = document.getElementById('tipo-btn-debito');
+      const btnCred = document.getElementById('tipo-btn-credito');
+      if (tipo === 'debito') {
+        btnDeb.className = 'py-2 rounded-xl text-sm font-bold border transition cursor-pointer bg-rose-600 text-white border-rose-600';
+        btnCred.className = 'py-2 rounded-xl text-sm font-bold border transition cursor-pointer bg-white text-slate-600 border-slate-200 hover:bg-slate-50';
+      } else {
+        btnCred.className = 'py-2 rounded-xl text-sm font-bold border transition cursor-pointer bg-emerald-600 text-white border-emerald-600';
+        btnDeb.className = 'py-2 rounded-xl text-sm font-bold border transition cursor-pointer bg-white text-slate-600 border-slate-200 hover:bg-slate-50';
+      }
+      document.getElementById('nova-cat-tipo-label').textContent = tipo === 'credito' ? 'Crédito' : 'Débito';
+      populateCategoriaSelect(tipo);
+    };
+
+    document.getElementById('btn-open-lancamento').addEventListener('click', () => openLancamentoModal('debito'));
+
+    // Fechar modal clicando fora
+    ['modal-lancamento', 'modal-investimento'].forEach(id => {
+      document.getElementById(id).addEventListener('click', (e) => {
+        if (e.target.id === id) closeModal(id);
+      });
+    });
+
+    // ==================== AÇÕES DE ESCRITA ====================
+    document.getElementById('form-lancamento').addEventListener('submit', async (e) => {
+      e.preventDefault();
+      const tipo = document.getElementById('lanc-tipo').value;
+      const categoria = document.getElementById('lanc-categoria-select').value;
+      const descricao = document.getElementById('lanc-descricao').value.trim();
+      const valor = parseFloat(document.getElementById('lanc-valor').value);
+      const atualizarSaldo = document.getElementById('lanc-atualizar-saldo').checked;
+
+      if (!categoria || isNaN(valor) || valor <= 0) return;
+
+      const { error } = await supabaseClient.from('lancamentos').insert({
+        ano_mes: currentMonth,
+        tipo,
+        categoria,
+        descricao,
+        valor
+      });
+
+      if (error) return showToast('Erro ao salvar: ' + error.message);
+
+      if (atualizarSaldo) {
+        const novoSaldo = tipo === 'credito' ? currentSaldoConta + valor : currentSaldoConta - valor;
+        await supabaseClient.from('meses').update({ saldo_conta: novoSaldo }).eq('ano_mes', currentMonth);
+      }
+
+      e.target.reset();
+      document.getElementById('lanc-atualizar-saldo').checked = true;
+      closeModal('modal-lancamento');
+      showToast('Lançamento salvo!');
+      loadMonthData(currentMonth);
+    });
+
+    window.editLancamento = async (id, categoria, tipo, valorAtual) => {
+      const novo = prompt(`Novo valor para "${categoria}" (R$):`, valorAtual.toFixed(2));
+      if (novo === null) return;
+      const valor = parseFloat(novo.replace(',', '.'));
+      if (isNaN(valor) || valor < 0) return alert('Valor inválido.');
+
+      const { error } = await supabaseClient.from('lancamentos').update({ valor }).eq('id', id);
+      if (error) return showToast('Erro ao atualizar: ' + error.message);
+
+      const diff = valor - valorAtual;
+      if (diff !== 0 && confirm('Ajustar a diferença no Saldo em Conta Corrente?')) {
+        const novoSaldo = tipo === 'credito' ? currentSaldoConta + diff : currentSaldoConta - diff;
+        await supabaseClient.from('meses').update({ saldo_conta: novoSaldo }).eq('ano_mes', currentMonth);
+      }
+      showToast('Lançamento atualizado!');
+      loadMonthData(currentMonth);
+    };
+
+    window.deleteLancamento = async (id, tipo, valor) => {
+      if (!confirm('Deseja excluir este lançamento?')) return;
+      const { error } = await supabaseClient.from('lancamentos').delete().eq('id', id);
+      if (error) return showToast('Erro ao excluir: ' + error.message);
+
+      if (confirm('Deseja também estornar este valor no Saldo em Conta?')) {
+        const novoSaldo = tipo === 'credito' ? currentSaldoConta - valor : currentSaldoConta + valor;
+        await supabaseClient.from('meses').update({ saldo_conta: novoSaldo }).eq('ano_mes', currentMonth);
+      }
+      showToast('Lançamento excluído.');
+      loadMonthData(currentMonth);
+    };
+
+    document.getElementById('btn-edit-saldo').addEventListener('click', async () => {
+      const novo = prompt('Novo Saldo em Conta Corrente (R$):', currentSaldoConta.toFixed(2));
+      if (novo === null) return;
+      const valor = parseFloat(novo.replace(',', '.'));
+      if (isNaN(valor)) return alert('Valor inválido.');
+
+      const { error } = await supabaseClient.from('meses').update({ saldo_conta: valor }).eq('ano_mes', currentMonth);
+      if (error) return showToast('Erro: ' + error.message);
+      showToast('Saldo atualizado!');
+      loadMonthData(currentMonth);
+    });
+
+    document.getElementById('form-investimento').addEventListener('submit', async (e) => {
+      e.preventDefault();
+      const nome = document.getElementById('inv-nome').value.trim();
+      const classe = document.getElementById('inv-classe').value;
+      const valor = parseFloat(document.getElementById('inv-valor').value);
+      if (!nome || isNaN(valor) || valor <= 0) return;
+
+      const { error } = await supabaseClient.from('investimentos').insert({
+        ano_mes: currentMonth,
+        nome,
+        classe,
+        valor
+      });
+      if (error) return showToast('Erro: ' + error.message);
+      e.target.reset();
+      closeModal('modal-investimento');
+      showToast('Investimento adicionado!');
+      loadMonthData(currentMonth);
+    });
+
+    window.editInvestimento = async (id, nome, valorAtual) => {
+      const novo = prompt(`Novo saldo para "${nome}" (R$):`, valorAtual.toFixed(2));
+      if (novo === null) return;
+      const valor = parseFloat(novo.replace(',', '.'));
+      if (isNaN(valor) || valor < 0) return alert('Valor inválido.');
+
+      const { error } = await supabaseClient.from('investimentos').update({ valor }).eq('id', id);
+      if (error) return showToast('Erro: ' + error.message);
+      showToast('Saldo atualizado!');
+      loadMonthData(currentMonth);
+    };
+
+    window.deleteInvestimento = async (id) => {
+      if (!confirm('Remover este investimento deste mês?')) return;
+      const { error } = await supabaseClient.from('investimentos').delete().eq('id', id);
+      if (error) return showToast('Erro: ' + error.message);
+      showToast('Investimento removido.');
+      loadMonthData(currentMonth);
+    };
+
+    document.getElementById('btn-copiar-inv').addEventListener('click', async () => {
+      const prev = shiftMonth(currentMonth, -1);
+      const { data, error } = await supabaseClient.from('investimentos').select('nome, classe, valor').eq('ano_mes', prev);
+      const validos = (data || []).filter(d => Number(d.valor) > 0);
+      if (error || !validos.length) return showToast('Nenhum investimento encontrado no mês anterior.');
+
+      const rows = validos.map(d => ({ ano_mes: currentMonth, nome: d.nome, classe: d.classe, valor: d.valor }));
+      const { error: insErr } = await supabaseClient.from('investimentos').insert(rows);
+      if (insErr) return showToast('Erro ao copiar: ' + insErr.message);
+      showToast(`${rows.length} investimento(s) copiado(s) de ${prev}!`);
+      loadMonthData(currentMonth);
+    });
+
+    // ==================== CARROSSEL ====================
+    const track = document.getElementById('carousel-track');
+    const pills = document.querySelectorAll('.carousel-pill');
+
+    function updateActivePill(index) {
+      pills.forEach((p, i) => {
+        if (i === index) {
+          p.className = 'carousel-pill px-3.5 py-1.5 rounded-full text-xs font-bold transition cursor-pointer bg-slate-900 text-white';
+        } else {
+          p.className = 'carousel-pill px-3.5 py-1.5 rounded-full text-xs font-bold transition cursor-pointer bg-white border border-slate-200 text-slate-600 hover:bg-slate-100';
+        }
+      });
+    }
+
+    function scrollToCard(index) {
+      const cards = track.querySelectorAll('.carousel-card');
+      if (!cards[index]) return;
+      cards[index].scrollIntoView({ behavior: 'smooth', inline: 'start', block: 'nearest' });
+      updateActivePill(index);
+    }
+
+    pills.forEach(p => {
+      p.addEventListener('click', () => scrollToCard(Number(p.dataset.slide)));
+    });
+
+    document.getElementById('carousel-prev').addEventListener('click', () => {
+      const cardW = track.querySelector('.carousel-card').offsetWidth + 16;
+      track.scrollBy({ left: -cardW, behavior: 'smooth' });
+    });
+
+    document.getElementById('carousel-next').addEventListener('click', () => {
+      const cardW = track.querySelector('.carousel-card').offsetWidth + 16;
+      track.scrollBy({ left: cardW, behavior: 'smooth' });
+    });
+
+    track.addEventListener('scroll', () => {
+      const cardW = track.querySelector('.carousel-card').offsetWidth + 16;
+      const idx = Math.round(track.scrollLeft / cardW);
+      updateActivePill(Math.max(0, Math.min(2, idx)));
+    });
+
+    // ==================== NAVEGAÇÃO DE MESES ====================
+    document.getElementById('month-picker').addEventListener('change', (e) => {
+      if (e.target.value) loadMonthData(e.target.value);
+    });
+    document.getElementById('btn-prev-month').addEventListener('click', () => loadMonthData(shiftMonth(currentMonth, -1)));
+    document.getElementById('btn-next-month').addEventListener('click', () => loadMonthData(shiftMonth(currentMonth, 1)));
+    document.getElementById('btn-today').addEventListener('click', () => loadMonthData(getCurrentYearMonth()));
+
+    // Inicialização
+    checkSession();
+  </script>
+</body>
+</html>
