@@ -93,10 +93,6 @@
           class="px-3 py-2 rounded-xl bg-white border border-slate-200 hover:bg-slate-100 text-xs font-semibold text-slate-700 shadow-sm cursor-pointer">
           Atual
         </button>
-        <button id="btn-open-lancamento"
-          class="px-3.5 py-2 rounded-xl bg-slate-900 hover:bg-slate-800 text-white text-xs font-semibold shadow-sm cursor-pointer">
-          + Lançar
-        </button>
         <button id="btn-logout"
           class="hidden sm:inline-block px-3 py-2 rounded-xl bg-slate-200 hover:bg-slate-300 text-xs font-semibold text-slate-700 cursor-pointer">
           Sair
@@ -127,15 +123,15 @@
       <div class="bg-white rounded-2xl p-4 sm:p-5 border border-slate-200 shadow-sm">
         <div class="flex items-center justify-between gap-1">
           <span class="text-[11px] sm:text-xs font-bold uppercase tracking-wide text-slate-500">Conta Corrente</span>
-          <button id="btn-edit-saldo" class="text-[11px] sm:text-xs font-semibold text-indigo-600 hover:underline cursor-pointer">Editar</button>
+          <button id="btn-edit-saldo" title="Editar saldo" aria-label="Editar saldo" class="p-1 rounded-lg text-slate-400 hover:text-indigo-600 hover:bg-indigo-50 transition cursor-pointer"><svg xmlns="http://www.w3.org/2000/svg" class="w-4 h-4" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M17 3a2.85 2.83 0 1 1 4 4L7.5 20.5 2 22l1.5-5.5Z"/><path d="m15 5 4 4"/></svg></button>
         </div>
         <p id="kpi-saldo-conta" class="text-lg sm:text-2xl font-bold text-slate-900 mt-1 tabular-nums">R$ 0,00</p>
         <p class="text-[11px] sm:text-xs text-slate-500 mt-1 truncate">Invest.: <span id="kpi-investimentos" class="font-semibold text-slate-700 tabular-nums">R$ 0,00</span></p>
       </div>
 
-      <!-- Patrimônio Mensal -->
+      <!-- Patrimônio Acumulado -->
       <div class="bg-slate-900 text-white rounded-2xl p-4 sm:p-5 shadow-sm">
-        <span class="text-[11px] sm:text-xs font-bold uppercase tracking-wide text-slate-300">Patrimônio Mensal</span>
+        <span class="text-[11px] sm:text-xs font-bold uppercase tracking-wide text-slate-300">Patrimônio Acumulado</span>
         <p id="kpi-patrimonio" class="text-lg sm:text-2xl font-bold mt-1 tabular-nums">R$ 0,00</p>
         <p id="kpi-variacao" class="text-[11px] sm:text-xs text-slate-300 mt-1 tabular-nums truncate">Variação: --</p>
       </div>
@@ -152,6 +148,10 @@
         </button>
         <button data-slide="2" class="carousel-pill px-3.5 py-1.5 rounded-full text-xs font-bold transition cursor-pointer bg-white border border-slate-200 text-slate-600 hover:bg-slate-100">
           Investimentos
+        </button>
+        <button id="btn-open-lancamento" title="Novo lançamento" aria-label="Novo lançamento"
+          class="w-7 h-7 shrink-0 flex items-center justify-center rounded-full bg-slate-900 hover:bg-slate-800 text-white shadow-sm transition cursor-pointer">
+          <svg xmlns="http://www.w3.org/2000/svg" class="w-4 h-4" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5" stroke-linecap="round" stroke-linejoin="round"><path d="M5 12h14"/><path d="M12 5v14"/></svg>
         </button>
       </div>
 
@@ -642,10 +642,14 @@
           </td>
           <td class="px-3 py-3 text-right font-bold tabular-nums text-sm whitespace-nowrap ${colorClass}">${brl(item.valor)}</td>
           <td class="px-3 py-3 text-right whitespace-nowrap">
-            <button onclick="editLancamento('${item.id}', '${escapeHtml(item.categoria)}', '${item.tipo}', ${Number(item.valor)})"
-              class="text-xs text-indigo-600 hover:underline font-semibold mr-2 cursor-pointer">Editar</button>
-            <button onclick="deleteLancamento('${item.id}', '${item.tipo}', ${Number(item.valor)})"
-              class="text-xs text-slate-400 hover:text-rose-600 font-semibold cursor-pointer">Excluir</button>
+            <div class="inline-flex items-center gap-1">
+              <button onclick="editLancamento('${item.id}', '${escapeHtml(item.categoria)}', '${item.tipo}', ${Number(item.valor)})"
+                title="Editar" aria-label="Editar"
+                class="p-1.5 rounded-lg text-slate-400 hover:text-indigo-600 hover:bg-indigo-50 transition cursor-pointer"><svg xmlns="http://www.w3.org/2000/svg" class="w-4 h-4" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M17 3a2.85 2.83 0 1 1 4 4L7.5 20.5 2 22l1.5-5.5Z"/><path d="m15 5 4 4"/></svg></button>
+              <button onclick="deleteLancamento('${item.id}', '${item.tipo}', ${Number(item.valor)})"
+                title="Excluir" aria-label="Excluir"
+                class="p-1.5 rounded-lg text-slate-400 hover:text-rose-600 hover:bg-rose-50 transition cursor-pointer"><svg xmlns="http://www.w3.org/2000/svg" class="w-4 h-4" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M3 6h18"/><path d="M19 6v14c0 1-1 2-2 2H7c-1 0-2-1-2-2V6"/><path d="M8 6V4c0-1 1-2 2-2h4c1 0 2 1 2 2v2"/><line x1="10" x2="10" y1="11" y2="17"/><line x1="14" x2="14" y1="11" y2="17"/></svg></button>
+            </div>
           </td>
         </tr>
       `).join('');
@@ -665,11 +669,13 @@
           </div>
           <div class="text-right">
             <div class="font-bold text-sm text-slate-900 tabular-nums">${brl(inv.valor)}</div>
-            <div class="flex justify-end gap-2 mt-0.5">
+            <div class="flex justify-end items-center gap-1 mt-1">
               <button onclick="editInvestimento('${inv.id}', '${escapeHtml(inv.nome)}', ${Number(inv.valor)})"
-                class="text-xs text-indigo-600 hover:underline cursor-pointer">Editar</button>
+                title="Editar" aria-label="Editar"
+                class="p-1 rounded-lg text-slate-400 hover:text-indigo-600 hover:bg-indigo-50 transition cursor-pointer"><svg xmlns="http://www.w3.org/2000/svg" class="w-4 h-4" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M17 3a2.85 2.83 0 1 1 4 4L7.5 20.5 2 22l1.5-5.5Z"/><path d="m15 5 4 4"/></svg></button>
               <button onclick="deleteInvestimento('${inv.id}')"
-                class="text-xs text-slate-400 hover:text-rose-600 cursor-pointer">Excluir</button>
+                title="Excluir" aria-label="Excluir"
+                class="p-1 rounded-lg text-slate-400 hover:text-rose-600 hover:bg-rose-50 transition cursor-pointer"><svg xmlns="http://www.w3.org/2000/svg" class="w-4 h-4" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M3 6h18"/><path d="M19 6v14c0 1-1 2-2 2H7c-1 0-2-1-2-2V6"/><path d="M8 6V4c0-1 1-2 2-2h4c1 0 2 1 2 2v2"/><line x1="10" x2="10" y1="11" y2="17"/><line x1="14" x2="14" y1="11" y2="17"/></svg></button>
             </div>
           </div>
         </div>
