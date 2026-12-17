@@ -370,7 +370,43 @@
             </div>
           </div>
 
-          <!-- CARD 1: ENTRADAS, SAÍDAS E PATRIMÔNIO ACUMULADO -->
+          <!-- CARD 1 (NOVO): PATRIMÔNIO PROJETADO PARA O FINAL DO ANO -->
+          <div class="top-carousel-slide flex">
+            <div id="card-patrimonio-projetado" class="card-chart-bg rounded-2xl p-5 sm:p-6 w-full flex flex-col justify-between text-center">
+              <div>
+                <h2 class="text-xs sm:text-sm font-bold uppercase tracking-wide text-slate-800">
+                  Patrimônio Projetado &mdash; Dez/<span class="chart-year-label">2026</span>
+                </h2>
+                <p id="proj-subtitle" class="text-[11px] text-slate-500 mt-0.5">
+                  Considerando entradas e saídas lançadas para os meses futuros
+                </p>
+              </div>
+
+              <div class="my-4 flex flex-col items-center justify-center">
+                <p id="proj-valor-final" class="text-3xl sm:text-4xl font-bold tabular-nums" style="color: #0b769f;">0,00</p>
+                <span id="proj-delta-pill" class="delta-neutral inline-flex items-center justify-center gap-3 px-3 py-1 rounded-full text-xs font-bold tabular-nums mt-2.5" style="background-color: #e0e0e0 !important;">
+                  Sem lançamentos futuros
+                </span>
+              </div>
+
+              <div class="grid grid-cols-3 gap-2 pt-2">
+                <div class="rounded-xl p-2.5" style="background-color: #e6e6e6;">
+                  <p class="text-[10px] font-bold uppercase text-slate-500 truncate">Patrimônio Atual</p>
+                  <p id="proj-base-atual" class="text-xs sm:text-sm font-bold tabular-nums mt-0.5 truncate" style="color: #0b769f;">0,00</p>
+                </div>
+                <div class="rounded-xl p-2.5" style="background-color: #e6e6e6;">
+                  <p class="text-[10px] font-bold uppercase text-slate-500 truncate">Entradas Futuras</p>
+                  <p id="proj-entradas-fut" class="text-xs sm:text-sm font-bold tabular-nums mt-0.5 truncate" style="color: #00b050;">+0,00</p>
+                </div>
+                <div class="rounded-xl p-2.5" style="background-color: #e6e6e6;">
+                  <p class="text-[10px] font-bold uppercase text-slate-500 truncate">Saídas Futuras</p>
+                  <p id="proj-saidas-fut" class="text-xs sm:text-sm font-bold tabular-nums mt-0.5 truncate" style="color: #ff2100;">-0,00</p>
+                </div>
+              </div>
+            </div>
+          </div>
+
+          <!-- CARD 2: ENTRADAS, SAÍDAS E PATRIMÔNIO ACUMULADO -->
           <div class="top-carousel-slide flex">
             <div class="card-chart-bg rounded-2xl p-4 sm:p-5 w-full flex flex-col">
               <div class="flex flex-wrap items-center justify-between gap-2 mb-3">
@@ -474,26 +510,9 @@
             </div>
           </div>
 
-          <!-- CLONE FINAL (espelho do Card 1 para rolagem infinita) -->
+          <!-- CLONE FINAL (espelho do Card 1 Patrimônio Projetado para rolagem infinita) -->
           <div class="top-carousel-slide flex" data-clone="end">
-            <div class="card-chart-bg rounded-2xl p-4 sm:p-5 w-full flex flex-col">
-              <div class="flex flex-wrap items-center justify-between gap-2 mb-3">
-                <div>
-                  <h2 class="text-xs sm:text-sm font-bold uppercase tracking-wide text-slate-800">
-                    Evolução Geral &mdash; <span class="chart-year-label">2026</span>
-                  </h2>
-                  <p class="text-[11px] text-slate-500">Entradas, Saídas e Patrimônio Acumulado (Jan a Dez)</p>
-                </div>
-                <div class="flex items-center gap-3 text-[11px] font-semibold">
-                  <span class="inline-flex items-center gap-1" style="color:#00b050;"><span class="w-2.5 h-2.5 rounded-full" style="background:#00b050;"></span>Entradas</span>
-                  <span class="inline-flex items-center gap-1" style="color:#ff2100;"><span class="w-2.5 h-2.5 rounded-full" style="background:#ff2100;"></span>Saídas</span>
-                  <span class="inline-flex items-center gap-1" style="color:#0b769f;"><span class="w-2.5 h-2.5 rounded-full" style="background:#0b769f;"></span>Patrimônio</span>
-                </div>
-              </div>
-              <div class="relative flex-1 min-h-[220px] w-full flex items-center justify-center">
-                <img id="clone-img-end" alt="" class="w-full h-full object-contain" />
-              </div>
-            </div>
+            <div id="clone-card-end" class="card-chart-bg rounded-2xl p-5 sm:p-6 w-full flex flex-col justify-between text-center"></div>
           </div>
 
         </div>
@@ -504,11 +523,12 @@
             class="w-7 h-7 flex items-center justify-center rounded-full bg-white border border-slate-200 hover:bg-slate-100 text-slate-700 font-bold text-sm cursor-pointer">&lsaquo;</button>
 
           <div class="flex items-center justify-center gap-1.5" id="top-carousel-dots">
-            <button type="button" onclick="scrollTopCarousel(0)" data-dot="0" title="Evolução Geral" class="top-dot h-2 w-6 rounded-full bg-slate-900 transition-all cursor-pointer"></button>
-            <button type="button" onclick="scrollTopCarousel(1)" data-dot="1" title="Cartão de Crédito (Total)" class="top-dot h-2 w-2 rounded-full bg-slate-300 hover:bg-slate-400 transition-all cursor-pointer"></button>
-            <button type="button" onclick="scrollTopCarousel(2)" data-dot="2" title="Cartões por Bandeira/Emissor" class="top-dot h-2 w-2 rounded-full bg-slate-300 hover:bg-slate-400 transition-all cursor-pointer"></button>
-            <button type="button" onclick="scrollTopCarousel(3)" data-dot="3" title="Saldo Mensal" class="top-dot h-2 w-2 rounded-full bg-slate-300 hover:bg-slate-400 transition-all cursor-pointer"></button>
-            <button type="button" onclick="scrollTopCarousel(4)" data-dot="4" title="Entradas ASABB" class="top-dot h-2 w-2 rounded-full bg-slate-300 hover:bg-slate-400 transition-all cursor-pointer"></button>
+            <button type="button" onclick="scrollTopCarousel(0)" data-dot="0" title="Patrimônio Projetado" class="top-dot h-2 w-6 rounded-full bg-slate-900 transition-all cursor-pointer"></button>
+            <button type="button" onclick="scrollTopCarousel(1)" data-dot="1" title="Evolução Geral" class="top-dot h-2 w-2 rounded-full bg-slate-300 hover:bg-slate-400 transition-all cursor-pointer"></button>
+            <button type="button" onclick="scrollTopCarousel(2)" data-dot="2" title="Cartão de Crédito (Total)" class="top-dot h-2 w-2 rounded-full bg-slate-300 hover:bg-slate-400 transition-all cursor-pointer"></button>
+            <button type="button" onclick="scrollTopCarousel(3)" data-dot="3" title="Cartões por Bandeira/Emissor" class="top-dot h-2 w-2 rounded-full bg-slate-300 hover:bg-slate-400 transition-all cursor-pointer"></button>
+            <button type="button" onclick="scrollTopCarousel(4)" data-dot="4" title="Saldo Mensal" class="top-dot h-2 w-2 rounded-full bg-slate-300 hover:bg-slate-400 transition-all cursor-pointer"></button>
+            <button type="button" onclick="scrollTopCarousel(5)" data-dot="5" title="Entradas ASABB" class="top-dot h-2 w-2 rounded-full bg-slate-300 hover:bg-slate-400 transition-all cursor-pointer"></button>
           </div>
 
           <button type="button" onclick="stepTopCarousel(1)" title="Próximo gráfico" aria-label="Próximo gráfico"
@@ -813,6 +833,10 @@
           </div>
 
           <div class="space-y-2 pt-1">
+            <label class="flex items-center gap-2 text-xs text-rose-700 font-semibold cursor-pointer select-none">
+              <input id="import-zerar-mes" type="checkbox" class="rounded border-slate-300" />
+              <span id="import-zerar-label">Zerar (excluir) os lançamentos existentes do mês antes de importar</span>
+            </label>
             <label class="flex items-center gap-2 text-xs text-slate-700 cursor-pointer select-none">
               <input id="import-atualizar-saldo" type="checkbox" checked class="rounded border-slate-300" />
               <span id="import-saldo-label">Atualizar Saldo em Conta Corrente com o resultado dos itens selecionados</span>
@@ -2628,13 +2652,33 @@
         return;
       }
 
-      const dupCount = await markExistingDuplicates(importedItems);
+      const uniqueMonthsInFile = [...new Set(importedItems.map(i => i.ano_mes))];
+      const monthsLabel = uniqueMonthsInFile.map(formatMonthShort).join(', ');
+      const zerarAntes = confirm(
+        `Deseja zerar (excluir) os lançamentos já existentes de ${monthsLabel} antes de importar este extrato?\n\n` +
+        `OK = Zerar o mês antes de importar\nCancelar = Manter os lançamentos existentes`
+      );
+      const zerarChk = document.getElementById('import-zerar-mes');
+      if (zerarChk) zerarChk.checked = zerarAntes;
+      const zerarLbl = document.getElementById('import-zerar-label');
+      if (zerarLbl) zerarLbl.textContent = `Zerar (excluir) os lançamentos existentes de ${monthsLabel} antes de importar`;
+
       const dupBanner = document.getElementById('import-dup-banner');
-      if (dupCount > 0) {
-        dupBanner.textContent = `${dupCount} lançamento(s) já importado(s) anteriormente foram detectados e desmarcados automaticamente.`;
+      if (zerarAntes) {
+        importedItems.forEach(item => {
+          item.isDuplicate = false;
+          item.selected = true;
+        });
+        dupBanner.textContent = `Os lançamentos existentes de ${monthsLabel} serão zerados antes da importação.`;
         dupBanner.classList.remove('hidden');
       } else {
-        dupBanner.classList.add('hidden');
+        const dupCount = await markExistingDuplicates(importedItems);
+        if (dupCount > 0) {
+          dupBanner.textContent = `${dupCount} lançamento(s) já importado(s) anteriormente foram detectados e desmarcados automaticamente.`;
+          dupBanner.classList.remove('hidden');
+        } else {
+          dupBanner.classList.add('hidden');
+        }
       }
 
       const ledgerEl = document.getElementById('import-ledger-info');
@@ -2697,6 +2741,27 @@
       importedItems[i].categoria = val;
     };
 
+    document.getElementById('import-zerar-mes').addEventListener('change', async (e) => {
+      const zerar = e.target.checked;
+      const dupBanner = document.getElementById('import-dup-banner');
+      if (zerar) {
+        importedItems.forEach(item => { item.isDuplicate = false; item.selected = true; });
+        dupBanner.textContent = 'Os lançamentos existentes do mês serão zerados antes da importação.';
+        dupBanner.classList.remove('hidden');
+      } else {
+        importedItems.forEach(item => { item.isDuplicate = false; item.selected = true; });
+        const dupCount = await markExistingDuplicates(importedItems);
+        if (dupCount > 0) {
+          dupBanner.textContent = `${dupCount} lançamento(s) já importado(s) anteriormente foram detectados e desmarcados automaticamente.`;
+          dupBanner.classList.remove('hidden');
+        } else {
+          dupBanner.classList.add('hidden');
+        }
+      }
+      document.getElementById('import-select-all').checked = importedItems.some(i => i.selected);
+      renderImportPreview();
+    });
+
     document.getElementById('import-select-all').addEventListener('change', (e) => {
       const checked = e.target.checked;
       importedItems.forEach(item => {
@@ -2729,6 +2794,15 @@
         const uniqueMonths = [...new Set(selected.map(i => i.ano_mes))];
         for (const ym of uniqueMonths) {
           await ensureMonthExists(ym);
+        }
+
+        const shouldZero = document.getElementById('import-zerar-mes')?.checked;
+        if (shouldZero && uniqueMonths.length) {
+          const { error: delErr } = await supabaseClient
+            .from('lancamentos')
+            .delete()
+            .in('ano_mes', uniqueMonths);
+          if (delErr) throw delErr;
         }
 
         const rows = selected.map(i => ({
@@ -2988,7 +3062,7 @@
     // ==================== CARROSSEL DE GRÁFICOS COM ROLAGEM INFINITA (5 CARDS) ====================
     const topTrack = document.getElementById('top-carousel-track');
     let currentTopSlide = 0;
-    const totalTopSlides = 5;
+    const totalTopSlides = 6;
     const chartInstances = {};
     let topScrollEndTimer = null;
     let isJumpingClone = false;
@@ -3048,13 +3122,13 @@
     };
 
     function syncCarouselCloneImages() {
-      const cGeral = document.getElementById('chart-geral');
       const cAsabb = document.getElementById('chart-asabb');
       const imgStart = document.getElementById('clone-img-start');
-      const imgEnd = document.getElementById('clone-img-end');
+      const srcProj = document.getElementById('card-patrimonio-projetado');
+      const cloneEnd = document.getElementById('clone-card-end');
       try {
         if (cAsabb && imgStart) imgStart.src = cAsabb.toDataURL('image/png');
-        if (cGeral && imgEnd) imgEnd.src = cGeral.toDataURL('image/png');
+        if (srcProj && cloneEnd) cloneEnd.innerHTML = srcProj.innerHTML.replace(/\bid="[^"]*"/g, '');
       } catch (_) {}
     }
 
@@ -3248,7 +3322,60 @@
           }
         };
 
-        // ---- CARD 1: EVOLUÇÃO GERAL (Entradas #00b050, Saídas #ff2100, Patrimônio #0b769f) ----
+        // ---- CARD 1 (NOVO): PATRIMÔNIO PROJETADO PARA O FINAL DO ANO ----
+        {
+          const [selY, selM] = currentMonth.split('-').map(Number);
+          const now = new Date();
+          let baseIdx = (String(selY) === String(year))
+            ? (selM - 1)
+            : (String(now.getFullYear()) === String(year) ? now.getMonth() : 11);
+
+          const patrimonioBase = (saldoContaArr[baseIdx] || 0) + (investArr[baseIdx] || 0);
+          let entradasFut = 0;
+          let saidasFut = 0;
+          for (let m = baseIdx + 1; m < 12; m++) {
+            entradasFut += entradasArr[m] || 0;
+            saidasFut += saidasArr[m] || 0;
+          }
+          const deltaFuturo = entradasFut - saidasFut;
+          const patrimonioProjetado = patrimonioBase + deltaFuturo;
+
+          const elFinal = document.getElementById('proj-valor-final');
+          const elBase = document.getElementById('proj-base-atual');
+          const elEnt = document.getElementById('proj-entradas-fut');
+          const elSai = document.getElementById('proj-saidas-fut');
+          const elPill = document.getElementById('proj-delta-pill');
+          const elSub = document.getElementById('proj-subtitle');
+
+          if (elFinal) elFinal.textContent = fmtNum(patrimonioProjetado);
+          if (elBase) elBase.textContent = fmtNum(patrimonioBase);
+          if (elEnt) elEnt.textContent = `+${fmtNum(entradasFut)}`;
+          if (elSai) elSai.textContent = `-${fmtNum(saidasFut)}`;
+          if (elSub) {
+            const baseLbl = `${MONTH_ABBR[baseIdx]}/${year}`;
+            elSub.textContent = baseIdx < 11
+              ? `Base ${baseLbl} + lançamentos futuros até dez/${year}`
+              : `Posição consolidada em dez/${year}`;
+          }
+          if (elPill) {
+            if (entradasFut === 0 && saidasFut === 0) {
+              elPill.textContent = 'Sem lançamentos futuros';
+              elPill.style.color = '#475569';
+            } else {
+              const sign = deltaFuturo >= 0 ? '+' : '-';
+              const absVal = fmtNum(Math.abs(deltaFuturo));
+              const pctTxt = patrimonioBase > 0
+                ? `${sign}${Math.abs((deltaFuturo / patrimonioBase) * 100).toLocaleString('pt-BR', { minimumFractionDigits: 1, maximumFractionDigits: 1 })}%`
+                : '';
+              elPill.innerHTML = pctTxt
+                ? `<span>${sign}${absVal}</span><span>${pctTxt}</span>`
+                : `<span>${sign}${absVal}</span>`;
+              elPill.style.color = deltaFuturo < 0 ? '#ff2100' : '#00b050';
+            }
+          }
+        }
+
+        // ---- CARD 2: EVOLUÇÃO GERAL (Entradas #00b050, Saídas #ff2100, Patrimônio #0b769f) ----
         const cGeral = document.getElementById('chart-geral');
         if (cGeral) {
           destroyChart('geral');
