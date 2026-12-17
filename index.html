@@ -3,10 +3,86 @@
 <head>
   <meta charset="UTF-8" />
   <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <meta name="color-scheme" content="only light" />
   <title>Finanças Pessoais</title>
+  <script>
+    tailwind.config = { darkMode: 'class' };
+  </script>
   <script src="https://cdn.tailwindcss.com"></script>
   <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2"></script>
+  <script src="https://cdn.jsdelivr.net/npm/chart.js@4.4.7/dist/chart.umd.min.js"></script>
   <style>
+    :root {
+      --bar-track: #e2e8f0;
+      color-scheme: only light;
+    }
+    html.dark {
+      --bar-track: #334155;
+      color-scheme: dark;
+    }
+    html.dark body {
+      background-color: #0f172a;
+      color: #e2e8f0;
+    }
+    html.dark .bg-white { background-color: #1e293b !important; }
+    html.dark .bg-slate-50, html.dark .bg-slate-50\/70, html.dark .bg-slate-50\/80 { background-color: #0f172a !important; }
+    html.dark .bg-slate-100, html.dark .bg-slate-100\/80 { background-color: #1e293b !important; }
+    html.dark .bg-slate-200 { background-color: #334155 !important; }
+    html.dark .border-slate-100, html.dark .border-slate-200, html.dark .border-slate-300 { border-color: #334155 !important; }
+    html.dark .divide-slate-100 > :not([hidden]) ~ :not([hidden]) { border-color: #334155 !important; }
+    html.dark .text-slate-900, html.dark .text-slate-800 { color: #f1f5f9 !important; }
+    html.dark .text-slate-700, html.dark .text-slate-600 { color: #cbd5e1 !important; }
+    html.dark .text-slate-500, html.dark .text-slate-400 { color: #94a3b8 !important; }
+    html.dark .hover\:bg-slate-50:hover, html.dark .hover\:bg-slate-100:hover { background-color: #334155 !important; }
+    html.dark input, html.dark select { background-color: #0f172a !important; color: #f1f5f9 !important; border-color: #475569 !important; }
+    html.dark .bg-emerald-50\/70 { background-color: rgba(16, 185, 129, 0.14) !important; }
+    html.dark .bg-blue-50\/70 { background-color: rgba(37, 99, 235, 0.16) !important; }
+    html.dark .bg-rose-50\/70 { background-color: rgba(244, 63, 94, 0.14) !important; }
+    html.dark .bg-indigo-50\/70 { background-color: rgba(99, 102, 241, 0.16) !important; }
+    html.dark .text-blue-900 { color: #93c5fd !important; }
+    html.dark .text-rose-900 { color: #fda4af !important; }
+    html.dark .text-indigo-900 { color: #a5b4fc !important; }
+
+    .bar-track-bg {
+      background-color: var(--bar-track);
+    }
+    .delta-pill {
+      background-color: var(--bar-track);
+    }
+    .goal-marker {
+      position: absolute;
+      top: -5px;
+      bottom: -5px;
+      width: 3.5px;
+      border-radius: 9999px;
+      background-color: #ffffff !important;
+      transform: translateX(-50%);
+      z-index: 20;
+      cursor: ew-resize;
+      touch-action: none;
+    }
+    .goal-marker::after {
+      content: '';
+      position: absolute;
+      top: -8px;
+      bottom: -8px;
+      left: -12px;
+      right: -12px;
+    }
+    .goal-tooltip {
+      position: absolute;
+      bottom: calc(100% + 10px);
+      transform: translateX(-50%);
+      background-color: #1e293b !important;
+      color: #ffffff !important;
+      font-size: 11px;
+      font-weight: 700;
+      padding: 4px 10px;
+      border-radius: 9999px;
+      white-space: nowrap;
+      z-index: 30;
+      pointer-events: none;
+    }
     body { font-family: Arial, -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, sans-serif; }
     .tabular-nums { font-variant-numeric: tabular-nums; }
     /* Carrossel horizontal limpo */
@@ -27,13 +103,70 @@
     @media (min-width: 1180px) {
       .carousel-card { flex: 0 0 calc(33.333% - 0.67rem); }
     }
+    .lanc-row {
+      -webkit-user-select: none;
+      user-select: none;
+      -webkit-touch-callout: none;
+    }
+    .top-carousel-slide {
+      scroll-snap-align: start;
+      flex: 0 0 100%;
+      min-width: 100%;
+    }
+    /* Remove bordas, sombras e filtros de todos os elementos da interface */
+    *, *::before, *::after {
+      border-width: 0 !important;
+      border-color: transparent !important;
+      box-shadow: none !important;
+      text-shadow: none !important;
+      filter: none !important;
+      -webkit-filter: none !important;
+      outline: none !important;
+    }
+    input[type="checkbox"] {
+      border-width: 1px !important;
+      border-color: #94a3b8 !important;
+    }
+    input:not([type="checkbox"]):not([type="hidden"]), select {
+      background-color: #f2f2f2 !important;
+    }
+    html.dark input:not([type="checkbox"]):not([type="hidden"]), html.dark select {
+      background-color: #0f172a !important;
+    }
+
+    .card-entradas { background-color: #00b050 !important; color: #ffffff !important; }
+    .card-saidas { background-color: #ff2100 !important; color: #ffffff !important; }
+    .card-saldo { background-color: #f2f2f2 !important; color: #1e293b !important; color-scheme: only light; }
+    .card-patrimonio { background-color: #0b769f !important; color: #ffffff !important; color-scheme: only light; }
+    .card-chart-bg { background-color: #f2f2f2 !important; color: #1e293b !important; color-scheme: only light; }
+    .page-bg { background-color: #595959 !important; color-scheme: only light; }
+    .app-frame { background-color: #e0e0e0 !important; color-scheme: only light; }
+    html.dark .page-bg { background-color: #595959 !important; }
+    html.dark .app-frame { background-color: #e0e0e0 !important; color: #1e293b !important; }
+    html.dark .card-saldo, html.dark .card-chart-bg { background-color: #f2f2f2 !important; color: #1e293b !important; }
+    html.dark .card-saldo .saldo-title-black { color: #000000 !important; }
+    .saldo-title-black { color: #000000 !important; }
+    html.dark .card-chart-bg .text-slate-800 { color: #1e293b !important; }
+    html.dark .card-saldo .text-slate-500, html.dark .card-chart-bg .text-slate-500 { color: #475569 !important; }
+    .progress-track-gray { background-color: #d9d9d9 !important; }
+    .progress-fill-entradas { background-color: #007a38 !important; }
+    .progress-fill-saidas { background-color: #c21800 !important; }
+    .delta-pos { background-color: #f2f2f2 !important; color: #00b050 !important; }
+    .delta-neg { background-color: #f2f2f2 !important; color: #ff2100 !important; }
+    .delta-neutral { background-color: #f2f2f2 !important; color: #475569 !important; }
+    .text-entrada { color: #00b050 !important; }
+    .text-saida { color: #ff2100 !important; }
+    .bg-entrada { background-color: #00b050 !important; color: #ffffff !important; }
+    .bg-saida { background-color: #ff2100 !important; color: #ffffff !important; }
+    .panel-header-entradas { background-color: rgba(0, 176, 80, 0.12) !important; }
+    .panel-header-saidas { background-color: rgba(255, 33, 0, 0.10) !important; }
   </style>
 </head>
-<body class="bg-slate-50 text-slate-800 min-h-screen">
+<body class="page-bg text-slate-800 min-h-screen p-3 sm:p-6">
 
   <!-- ==================== TELA DE LOGIN ==================== -->
   <div id="auth-screen" class="min-h-screen flex items-center justify-center p-4">
-    <div class="bg-white w-full max-w-md rounded-2xl shadow-lg border border-slate-200 p-8">
+    <div class="bg-white w-full max-w-md rounded-2xl border border-slate-200 p-8">
       <div class="text-center mb-6">
         <div class="inline-flex items-center justify-center w-12 h-12 rounded-xl bg-slate-900 text-white font-bold text-xl mb-3">R$</div>
         <h1 class="text-2xl font-bold text-slate-900">Finanças Pessoais</h1>
@@ -65,7 +198,7 @@
   </div>
 
   <!-- ==================== APP PRINCIPAL ==================== -->
-  <div id="app-screen" class="hidden max-w-6xl mx-auto px-4 py-5 sm:py-7">
+  <div id="app-screen" class="hidden app-frame max-w-6xl mx-auto px-4 sm:px-6 py-5 sm:py-7 rounded-3xl">
 
     <!-- Header & Navegação de Mês -->
     <header class="flex flex-col sm:flex-row sm:items-center sm:justify-between gap-3 mb-5">
@@ -81,17 +214,9 @@
       </div>
 
       <div class="flex flex-wrap items-center gap-2">
-        <div class="flex items-center bg-white border border-slate-200 rounded-xl shadow-sm p-1">
-          <button id="btn-prev-month" title="Mês anterior"
-            class="px-2.5 py-1 rounded-lg hover:bg-slate-100 text-slate-700 font-bold text-sm cursor-pointer">&larr;</button>
-          <input id="month-picker" type="month"
-            class="px-2 py-1 text-sm font-semibold text-slate-900 focus:outline-none bg-transparent cursor-pointer" />
-          <button id="btn-next-month" title="Próximo mês"
-            class="px-2.5 py-1 rounded-lg hover:bg-slate-100 text-slate-700 font-bold text-sm cursor-pointer">&rarr;</button>
-        </div>
-        <button id="btn-today"
-          class="px-3 py-2 rounded-xl bg-white border border-slate-200 hover:bg-slate-100 text-xs font-semibold text-slate-700 shadow-sm cursor-pointer">
-          Atual
+        <button id="btn-open-settings" title="Configurações" aria-label="Configurações"
+          class="p-2 rounded-xl bg-white border border-slate-200 hover:bg-slate-100 text-slate-700 cursor-pointer">
+          <svg xmlns="http://www.w3.org/2000/svg" class="w-4 h-4" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M12.22 2h-.44a2 2 0 0 0-2 2v.18a2 2 0 0 1-1 1.73l-.43.25a2 2 0 0 1-2 0l-.15-.08a2 2 0 0 0-2.73.73l-.22.38a2 2 0 0 0 .73 2.73l.15.1a2 2 0 0 1 1 1.72v.51a2 2 0 0 1-1 1.74l-.15.09a2 2 0 0 0-.73 2.73l.22.38a2 2 0 0 0 2.73.73l.15-.08a2 2 0 0 1 2 0l.43.25a2 2 0 0 1 1 1.73V20a2 2 0 0 0 2 2h.44a2 2 0 0 0 2-2v-.18a2 2 0 0 1 1-1.73l.43-.25a2 2 0 0 1 2 0l.15.08a2 2 0 0 0 2.73-.73l.22-.39a2 2 0 0 0-.73-2.73l-.15-.08a2 2 0 0 1-1-1.74v-.5a2 2 0 0 1 1-1.74l.15-.09a2 2 0 0 0 .73-2.73l-.22-.38a2 2 0 0 0-2.73-.73l-.15.08a2 2 0 0 1-2 0l-.43-.25a2 2 0 0 1-1-1.73V4a2 2 0 0 0-2-2z"/><circle cx="12" cy="12" r="3"/></svg>
         </button>
         <button id="btn-logout"
           class="hidden sm:inline-block px-3 py-2 rounded-xl bg-slate-200 hover:bg-slate-300 text-xs font-semibold text-slate-700 cursor-pointer">
@@ -101,115 +226,407 @@
     </header>
 
     <!-- Toast de Feedback -->
-    <div id="toast" class="hidden fixed bottom-5 right-5 z-50 px-4 py-2.5 rounded-xl bg-slate-900 text-white text-sm font-medium shadow-lg"></div>
+    <div id="toast" class="hidden fixed bottom-5 right-5 z-50 px-4 py-2.5 rounded-xl bg-slate-900 text-white text-sm font-medium"></div>
 
-    <!-- ==================== RESUMO PRINCIPAL (ACIMA DA DOBRA) ==================== -->
-    <section class="grid grid-cols-2 lg:grid-cols-4 gap-3 sm:gap-4 mb-6">
-      <!-- Créditos -->
-      <div class="bg-white rounded-2xl p-4 sm:p-5 border border-slate-200 shadow-sm">
-        <span class="text-[11px] sm:text-xs font-bold uppercase tracking-wide text-slate-500">Créditos do Mês</span>
-        <p id="kpi-creditos" class="text-lg sm:text-2xl font-bold text-emerald-600 mt-1 tabular-nums">R$ 0,00</p>
-        <p id="kpi-resultado" class="text-[11px] sm:text-xs text-slate-500 mt-1 tabular-nums">Resultado: R$ 0,00</p>
-      </div>
-
-      <!-- Débitos -->
-      <div class="bg-white rounded-2xl p-4 sm:p-5 border border-slate-200 shadow-sm">
-        <span class="text-[11px] sm:text-xs font-bold uppercase tracking-wide text-slate-500">Débitos do Mês</span>
-        <p id="kpi-debitos" class="text-lg sm:text-2xl font-bold text-rose-600 mt-1 tabular-nums">R$ 0,00</p>
-        <p id="kpi-debitos-count" class="text-[11px] sm:text-xs text-slate-500 mt-1">0 lançamentos</p>
-      </div>
-
-      <!-- Saldo em Conta -->
-      <div class="bg-white rounded-2xl p-4 sm:p-5 border border-slate-200 shadow-sm">
-        <div class="flex items-center justify-between gap-1">
-          <span class="text-[11px] sm:text-xs font-bold uppercase tracking-wide text-slate-500">Conta Corrente</span>
-          <button id="btn-edit-saldo" title="Editar saldo" aria-label="Editar saldo" class="p-1 rounded-lg text-slate-400 hover:text-indigo-600 hover:bg-indigo-50 transition cursor-pointer"><svg xmlns="http://www.w3.org/2000/svg" class="w-4 h-4" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M17 3a2.85 2.83 0 1 1 4 4L7.5 20.5 2 22l1.5-5.5Z"/><path d="m15 5 4 4"/></svg></button>
+    <!-- Barra flutuante de exclusão múltipla (long-press) -->
+    <div id="bulk-action-bar" class="hidden fixed bottom-5 left-1/2 -translate-x-1/2 z-50 w-[calc(100%-2rem)] max-w-md bg-slate-900 text-white rounded-2xl px-4 py-3 flex items-center justify-between gap-3 border border-slate-700">
+      <div class="flex items-center gap-2.5 min-w-0">
+        <button id="btn-cancel-selection" title="Cancelar seleção" aria-label="Cancelar seleção"
+          class="w-8 h-8 shrink-0 flex items-center justify-center rounded-full bg-slate-800 hover:bg-slate-700 text-slate-300 hover:text-white transition cursor-pointer">
+          <svg xmlns="http://www.w3.org/2000/svg" class="w-4 h-4" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5" stroke-linecap="round" stroke-linejoin="round"><path d="M18 6 6 18"/><path d="m6 6 12 12"/></svg>
+        </button>
+        <div class="min-w-0">
+          <p id="bulk-count-label" class="text-sm font-bold leading-tight truncate">0 selecionados</p>
+          <p class="text-[11px] text-slate-400 leading-tight">Toque nos itens para marcar</p>
         </div>
-        <p id="kpi-saldo-conta" class="text-lg sm:text-2xl font-bold text-slate-900 mt-1 tabular-nums">R$ 0,00</p>
-        <p class="text-[11px] sm:text-xs text-slate-500 mt-1 truncate">Invest.: <span id="kpi-investimentos" class="font-semibold text-slate-700 tabular-nums">R$ 0,00</span></p>
       </div>
-
-      <!-- Patrimônio Acumulado -->
-      <div class="bg-slate-900 text-white rounded-2xl p-4 sm:p-5 shadow-sm">
-        <span class="text-[11px] sm:text-xs font-bold uppercase tracking-wide text-slate-300">Patrimônio Acumulado</span>
-        <p id="kpi-patrimonio" class="text-lg sm:text-2xl font-bold mt-1 tabular-nums">R$ 0,00</p>
-        <p id="kpi-variacao" class="text-[11px] sm:text-xs text-slate-300 mt-1 tabular-nums truncate">Variação: --</p>
-      </div>
-    </section>
-
-    <!-- ==================== BARRA DE CONTROLE DO CARROSSEL ==================== -->
-    <div class="flex items-center justify-between gap-2 mb-3">
-      <div class="flex items-center gap-1.5 overflow-x-auto" id="carousel-pills">
-        <button data-slide="0" class="carousel-pill px-3.5 py-1.5 rounded-full text-xs font-bold transition cursor-pointer bg-slate-900 text-white">
-          Créditos
-        </button>
-        <button data-slide="1" class="carousel-pill px-3.5 py-1.5 rounded-full text-xs font-bold transition cursor-pointer bg-white border border-slate-200 text-slate-600 hover:bg-slate-100">
-          Débitos
-        </button>
-        <button data-slide="2" class="carousel-pill px-3.5 py-1.5 rounded-full text-xs font-bold transition cursor-pointer bg-white border border-slate-200 text-slate-600 hover:bg-slate-100">
-          Investimentos
-        </button>
-        <button id="btn-open-lancamento" title="Novo lançamento" aria-label="Novo lançamento"
-          class="w-7 h-7 shrink-0 flex items-center justify-center rounded-full bg-slate-900 hover:bg-slate-800 text-white shadow-sm transition cursor-pointer">
-          <svg xmlns="http://www.w3.org/2000/svg" class="w-4 h-4" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5" stroke-linecap="round" stroke-linejoin="round"><path d="M5 12h14"/><path d="M12 5v14"/></svg>
-        </button>
-      </div>
-
-      <div class="flex items-center gap-1.5 shrink-0">
-        <button id="carousel-prev" title="Card anterior"
-          class="w-8 h-8 flex items-center justify-center rounded-full bg-white border border-slate-200 hover:bg-slate-100 text-slate-700 font-bold text-sm shadow-sm cursor-pointer">&lsaquo;</button>
-        <button id="carousel-next" title="Próximo card"
-          class="w-8 h-8 flex items-center justify-center rounded-full bg-white border border-slate-200 hover:bg-slate-100 text-slate-700 font-bold text-sm shadow-sm cursor-pointer">&rsaquo;</button>
-      </div>
+      <button id="btn-bulk-delete"
+        class="inline-flex items-center gap-1.5 px-3.5 py-2 rounded-xl bg-rose-600 hover:bg-rose-700 text-white text-xs font-bold shrink-0 transition cursor-pointer">
+        <svg xmlns="http://www.w3.org/2000/svg" class="w-4 h-4" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"><path d="M3 6h18"/><path d="M19 6v14c0 1-1 2-2 2H7c-1 0-2-1-2-2V6"/><path d="M8 6V4c0-1 1-2 2-2h4c1 0 2 1 2 2v2"/><line x1="10" x2="10" y1="11" y2="17"/><line x1="14" x2="14" y1="11" y2="17"/></svg>
+        Excluir
+      </button>
     </div>
 
-    <!-- ==================== CARROSSEL DE CARDS ==================== -->
-    <div id="carousel-track" class="carousel-track flex gap-4 overflow-x-auto pb-3">
+    <!-- ==================== PAINEL PRINCIPAL (ESQUERDA: RESUMO | DIREITA: CARROSSEL DE GRÁFICOS) ==================== -->
+    <div class="grid grid-cols-1 lg:grid-cols-12 gap-4 mb-5 items-stretch">
 
-      <!-- CARD 1: CRÉDITOS -->
-      <article class="carousel-card bg-white rounded-2xl border border-slate-200 shadow-sm flex flex-col overflow-hidden min-h-[380px]">
-        <div class="px-5 py-3.5 border-b border-slate-100 flex items-center justify-between bg-emerald-50/70">
-          <div>
-            <h2 class="text-sm font-bold text-emerald-900 uppercase">Créditos / Receitas</h2>
-            <span id="badge-creditos" class="text-xs font-bold text-emerald-700 tabular-nums">R$ 0,00</span>
+      <!-- COLUNA ESQUERDA: SELETOR DE MÊS + RESUMO CONDENSADO (4 QUADROS COM A MESMA ALTURA) -->
+      <div class="lg:col-span-5 flex flex-col gap-3 self-start">
+        <!-- Campo de Mês e Ano logo acima de Entradas e Saídas -->
+        <div class="flex items-center justify-between gap-2">
+          <div id="month-nav-box" class="flex-1 flex items-center justify-between bg-white rounded-2xl p-1.5 select-none" style="touch-action: pan-y;">
+            <button id="btn-prev-month" title="Mês anterior"
+              class="px-3 py-1 rounded-xl hover:bg-slate-100 text-slate-700 font-bold text-sm cursor-pointer">&larr;</button>
+            <button id="month-display" type="button" title="Selecionar mês/ano (ou arraste para os lados)"
+              class="px-3 py-1 text-sm font-bold text-slate-900 hover:bg-slate-100 rounded-xl cursor-pointer flex-1 text-center">
+              dez/2026
+            </button>
+            <button id="btn-next-month" title="Próximo mês"
+              class="px-3 py-1 rounded-xl hover:bg-slate-100 text-slate-700 font-bold text-sm cursor-pointer">&rarr;</button>
           </div>
-          <button onclick="openLancamentoModal('credito')"
-            class="px-2.5 py-1 rounded-lg bg-emerald-600 hover:bg-emerald-700 text-white text-xs font-semibold cursor-pointer">
-            + Crédito
+          <button id="btn-today"
+            class="px-3.5 py-2.5 rounded-2xl bg-white hover:bg-slate-100 text-xs font-bold text-slate-700 cursor-pointer shrink-0">
+            Atual
           </button>
         </div>
-        <div class="flex-1 overflow-y-auto max-h-[460px]">
+
+        <div class="grid grid-cols-2 auto-rows-fr gap-3">
+          <!-- Entradas -->
+          <div id="kpi-card-creditos" onclick="togglePanel('creditos')" role="button" tabindex="0"
+            class="kpi-card card-entradas relative rounded-2xl p-3.5 sm:p-4 hover:brightness-95 transition cursor-pointer select-none flex flex-col justify-between text-center">
+            <svg data-chevron="creditos" xmlns="http://www.w3.org/2000/svg" class="w-4 h-4 text-white/80 transition-transform absolute top-3.5 right-3.5" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"><path d="m6 9 6 6 6-6"/></svg>
+            <span class="text-xs font-bold uppercase tracking-wide text-center px-4" style="color:#ffffff;">Entradas</span>
+            <p id="kpi-creditos" class="text-2xl sm:text-3xl font-bold text-white mt-1.5 tabular-nums truncate text-center">0,00</p>
+
+            <!-- Barra de progresso Entradas (clicável + meta arrastável) -->
+            <div id="track-entradas" class="relative mt-3 mb-2.5 h-2.5 w-full rounded-full progress-track-gray cursor-pointer">
+              <div id="bar-entradas-base" class="absolute left-0 top-0 bottom-0 progress-fill-entradas rounded-l-full transition-all duration-150" style="width: 0%"></div>
+              <div id="bar-entradas-extra" class="hidden absolute top-0 bottom-0 bg-lime-300 rounded-r-full transition-all duration-150" style="left: 0%; width: 0%"></div>
+              <div id="marker-meta-entradas" class="hidden goal-marker"></div>
+              <div id="tooltip-meta-entradas" class="hidden goal-tooltip" style="left: 50%;">Meta: R$ 0,00</div>
+            </div>
+
+            <div class="flex flex-col items-center text-center gap-0.5">
+              <span id="delta-pill-entradas" class="delta-neutral inline-flex items-center justify-center gap-3 px-2.5 py-0.5 rounded-full text-[10px] font-bold tabular-nums mx-auto max-w-full truncate">
+                Sem base ant.
+              </span>
+            </div>
+          </div>
+
+          <!-- Saídas -->
+          <div id="kpi-card-debitos" onclick="togglePanel('debitos')" role="button" tabindex="0"
+            class="kpi-card card-saidas relative rounded-2xl p-3.5 sm:p-4 hover:brightness-95 transition cursor-pointer select-none flex flex-col justify-between text-center">
+            <svg data-chevron="debitos" xmlns="http://www.w3.org/2000/svg" class="w-4 h-4 text-white/80 transition-transform absolute top-3.5 right-3.5" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"><path d="m6 9 6 6 6-6"/></svg>
+            <span class="text-xs font-bold uppercase tracking-wide text-center px-4" style="color:#ffffff;">Saídas</span>
+            <p id="kpi-debitos" class="text-2xl sm:text-3xl font-bold text-white mt-1.5 tabular-nums truncate text-center">0,00</p>
+
+            <!-- Barra de progresso Saídas (clicável + meta arrastável) -->
+            <div id="track-saidas" class="relative mt-3 mb-2.5 h-2.5 w-full rounded-full progress-track-gray cursor-pointer">
+              <div id="bar-saidas-base" class="absolute left-0 top-0 bottom-0 progress-fill-saidas rounded-l-full transition-all duration-150" style="width: 0%"></div>
+              <div id="bar-saidas-extra" class="hidden absolute top-0 bottom-0 bg-amber-300 rounded-r-full transition-all duration-150" style="left: 0%; width: 0%"></div>
+              <div id="marker-meta-saidas" class="hidden goal-marker"></div>
+              <div id="tooltip-meta-saidas" class="hidden goal-tooltip" style="left: 50%;">Meta: R$ 0,00</div>
+            </div>
+
+            <div class="flex flex-col items-center text-center gap-0.5">
+              <span id="delta-pill-saidas" class="delta-neutral inline-flex items-center justify-center gap-3 px-2.5 py-0.5 rounded-full text-[10px] font-bold tabular-nums mx-auto max-w-full truncate">
+                Sem base ant.
+              </span>
+            </div>
+          </div>
+        <!-- LINHA 2: CONTA-CORRENTE (#f2f2f2) + PATRIMÔNIO ACUMULADO (#0b769f) -->
+          <!-- Conta-Corrente -->
+          <div id="kpi-card-extrato" onclick="togglePanel('extrato')" role="button" tabindex="0"
+            class="kpi-card card-saldo relative rounded-2xl p-3.5 sm:p-4 transition cursor-pointer select-none flex flex-col justify-between text-center">
+            <div class="flex items-center gap-0.5 absolute top-3 right-2.5">
+              <button id="btn-edit-saldo" title="Editar saldo" aria-label="Editar saldo"
+                class="p-1 rounded-lg text-slate-500 hover:text-indigo-600 hover:bg-white/70 transition cursor-pointer">
+                <svg xmlns="http://www.w3.org/2000/svg" class="w-3.5 h-3.5" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M17 3a2.85 2.83 0 1 1 4 4L7.5 20.5 2 22l1.5-5.5Z"/><path d="m15 5 4 4"/></svg>
+              </button>
+              <svg data-chevron="extrato" xmlns="http://www.w3.org/2000/svg" class="w-4 h-4 text-slate-500 transition-transform" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"><path d="m6 9 6 6 6-6"/></svg>
+            </div>
+            <span class="saldo-title-black text-xs font-bold uppercase tracking-wide truncate text-center px-6" style="color:#000000;">Conta-Corrente</span>
+            <p id="kpi-saldo-conta" class="text-2xl sm:text-3xl font-bold mt-1.5 tabular-nums truncate text-center" style="color: #00b050;">0,00</p>
+            <p id="kpi-resultado" class="text-[11px] font-bold mt-2 tabular-nums truncate text-center" style="color: #00b050;">Saldo: 0,00</p>
+          </div>
+
+          <!-- Patrimônio Acumulado -->
+          <div id="kpi-card-patrimonio" onclick="togglePanel('patrimonio')" role="button" tabindex="0"
+            class="kpi-card card-patrimonio relative rounded-2xl p-3.5 sm:p-4 hover:brightness-95 transition cursor-pointer select-none flex flex-col justify-between text-center">
+            <svg data-chevron="patrimonio" xmlns="http://www.w3.org/2000/svg" class="w-4 h-4 text-white/80 transition-transform absolute top-3.5 right-3.5" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"><path d="m6 9 6 6 6-6"/></svg>
+            <span class="text-xs font-bold uppercase tracking-wide truncate text-center px-4" style="color:#ffffff;">Patrimônio Acumulado</span>
+            <p id="kpi-patrimonio" class="text-2xl sm:text-3xl font-bold text-white mt-1.5 tabular-nums truncate text-center">0,00</p>
+            <div class="flex flex-col items-center text-center gap-0.5 mt-2">
+              <span id="kpi-variacao" class="delta-neutral inline-flex items-center justify-center gap-3 px-2.5 py-0.5 rounded-full text-[10px] font-bold tabular-nums mx-auto max-w-full truncate">
+                Sem base ant.
+              </span>
+            </div>
+          </div>
+        </div>
+
+      </div>
+
+      <!-- COLUNA DIREITA: CARROSSEL DE GRÁFICOS (#f2f2f2) -->
+      <div class="lg:col-span-7 flex flex-col">
+        <div id="top-carousel-track" class="carousel-track flex gap-4 overflow-x-auto flex-1">
+
+          <!-- CLONE INICIAL (espelho do Card 5 para rolagem infinita) -->
+          <div class="top-carousel-slide flex" data-clone="start">
+            <div class="card-chart-bg rounded-2xl p-4 sm:p-5 w-full flex flex-col">
+              <div class="flex flex-wrap items-center justify-between gap-2 mb-3">
+                <div>
+                  <h2 class="text-xs sm:text-sm font-bold uppercase tracking-wide text-slate-800">
+                    Entradas ASABB &mdash; <span class="chart-year-label">2026</span>
+                  </h2>
+                  <p class="text-[11px] text-slate-500">Evolução mensal das entradas na categoria ASABB</p>
+                </div>
+                <span class="inline-flex items-center gap-1 text-[11px] font-semibold" style="color:#00b050;">
+                  <span class="w-2.5 h-2.5 rounded-full" style="background:#00b050;"></span>ASABB
+                </span>
+              </div>
+              <div class="relative flex-1 min-h-[220px] w-full flex items-center justify-center">
+                <img id="clone-img-start" alt="" class="w-full h-full object-contain" />
+              </div>
+            </div>
+          </div>
+
+          <!-- CARD 1: ENTRADAS, SAÍDAS E PATRIMÔNIO ACUMULADO -->
+          <div class="top-carousel-slide flex">
+            <div class="card-chart-bg rounded-2xl p-4 sm:p-5 w-full flex flex-col">
+              <div class="flex flex-wrap items-center justify-between gap-2 mb-3">
+                <div>
+                  <h2 class="text-xs sm:text-sm font-bold uppercase tracking-wide text-slate-800">
+                    Evolução Geral &mdash; <span class="chart-year-label">2026</span>
+                  </h2>
+                  <p class="text-[11px] text-slate-500">Entradas, Saídas e Patrimônio Acumulado (Jan a Dez)</p>
+                </div>
+                <div class="flex items-center gap-3 text-[11px] font-semibold">
+                  <span class="inline-flex items-center gap-1" style="color:#00b050;"><span class="w-2.5 h-2.5 rounded-full" style="background:#00b050;"></span>Entradas</span>
+                  <span class="inline-flex items-center gap-1" style="color:#ff2100;"><span class="w-2.5 h-2.5 rounded-full" style="background:#ff2100;"></span>Saídas</span>
+                  <span class="inline-flex items-center gap-1" style="color:#0b769f;"><span class="w-2.5 h-2.5 rounded-full" style="background:#0b769f;"></span>Patrimônio</span>
+                </div>
+              </div>
+              <div class="relative flex-1 min-h-[220px] w-full">
+                <canvas id="chart-geral"></canvas>
+              </div>
+            </div>
+          </div>
+
+          <!-- CARD 2: DESPESA TOTAL COM CARTÃO DE CRÉDITO -->
+          <div class="top-carousel-slide flex">
+            <div class="card-chart-bg rounded-2xl p-4 sm:p-5 w-full flex flex-col">
+              <div class="flex flex-wrap items-center justify-between gap-2 mb-3">
+                <div>
+                  <h2 class="text-xs sm:text-sm font-bold uppercase tracking-wide text-slate-800">
+                    Cartão de Crédito (Total) &mdash; <span class="chart-year-label">2026</span>
+                  </h2>
+                  <p class="text-[11px] text-slate-500">Soma mensal de todas as despesas com cartões</p>
+                </div>
+                <div class="flex items-center gap-2">
+                  <span title="Visa"><svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 48 16" class="h-3.5 w-auto"><text x="0" y="13" font-family="Arial, sans-serif" font-weight="900" font-style="italic" font-size="15" fill="#1434CB" letter-spacing="-0.5">VISA</text></svg></span>
+                  <span title="Mastercard"><svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 28 18" class="h-4 w-auto"><circle cx="10" cy="9" r="7" fill="#EB001B"/><circle cx="18" cy="9" r="7" fill="#F79E1B" fill-opacity="0.88"/></svg></span>
+                  <span title="Elo"><svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 46 18" class="h-4 w-auto"><circle cx="7" cy="9" r="4.5" fill="#FFCB05"/><circle cx="13" cy="9" r="4.5" fill="#00A4E0" fill-opacity="0.9"/><circle cx="10" cy="6" r="3" fill="#EF4123" fill-opacity="0.9"/><text x="20" y="13" font-family="Arial, sans-serif" font-weight="900" font-size="13" fill="#111827">elo</text></svg></span>
+                </div>
+              </div>
+              <div class="relative flex-1 min-h-[220px] w-full">
+                <canvas id="chart-cartoes-total"></canvas>
+              </div>
+            </div>
+          </div>
+
+          <!-- CARD 3: CARTÕES INDIVIDUALIZADOS POR BANDEIRA / EMISSOR -->
+          <div class="top-carousel-slide flex">
+            <div class="card-chart-bg rounded-2xl p-4 sm:p-5 w-full flex flex-col">
+              <div class="flex flex-wrap items-center justify-between gap-2 mb-2">
+                <div>
+                  <h2 class="text-xs sm:text-sm font-bold uppercase tracking-wide text-slate-800">
+                    Cartões por Bandeira / Emissor &mdash; <span class="chart-year-label">2026</span>
+                  </h2>
+                  <p class="text-[11px] text-slate-500">Evolução mensal individualizada por cartão</p>
+                </div>
+                <div class="flex items-center gap-2">
+                  <span title="Visa"><svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 48 16" class="h-3.5 w-auto"><text x="0" y="13" font-family="Arial, sans-serif" font-weight="900" font-style="italic" font-size="15" fill="#1434CB" letter-spacing="-0.5">VISA</text></svg></span>
+                  <span title="Mastercard"><svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 28 18" class="h-4 w-auto"><circle cx="10" cy="9" r="7" fill="#EB001B"/><circle cx="18" cy="9" r="7" fill="#F79E1B" fill-opacity="0.88"/></svg></span>
+                  <span title="Elo"><svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 46 18" class="h-4 w-auto"><circle cx="7" cy="9" r="4.5" fill="#FFCB05"/><circle cx="13" cy="9" r="4.5" fill="#00A4E0" fill-opacity="0.9"/><circle cx="10" cy="6" r="3" fill="#EF4123" fill-opacity="0.9"/><text x="20" y="13" font-family="Arial, sans-serif" font-weight="900" font-size="13" fill="#111827">elo</text></svg></span>
+                </div>
+              </div>
+              <div id="legend-cartoes-individual" class="flex flex-wrap items-center gap-2 mb-2"></div>
+              <div class="relative flex-1 min-h-[200px] w-full">
+                <canvas id="chart-cartoes-individual"></canvas>
+              </div>
+            </div>
+          </div>
+
+          <!-- CARD 4: RESULTADO MENSAL (ENTRADAS - SAÍDAS) -->
+          <div class="top-carousel-slide flex">
+            <div class="card-chart-bg rounded-2xl p-4 sm:p-5 w-full flex flex-col">
+              <div class="flex flex-wrap items-center justify-between gap-2 mb-3">
+                <div>
+                  <h2 class="text-xs sm:text-sm font-bold uppercase tracking-wide text-slate-800">
+                    Saldo Mensal &mdash; <span class="chart-year-label">2026</span>
+                  </h2>
+                  <p class="text-[11px] text-slate-500">Diferença líquida mensal (Entradas &minus; Saídas)</p>
+                </div>
+              </div>
+              <div class="relative flex-1 min-h-[220px] w-full">
+                <canvas id="chart-resultado"></canvas>
+              </div>
+            </div>
+          </div>
+
+          <!-- CARD 5: EVOLUÇÃO DAS ENTRADAS ASABB -->
+          <div class="top-carousel-slide flex">
+            <div class="card-chart-bg rounded-2xl p-4 sm:p-5 w-full flex flex-col">
+              <div class="flex flex-wrap items-center justify-between gap-2 mb-3">
+                <div>
+                  <h2 class="text-xs sm:text-sm font-bold uppercase tracking-wide text-slate-800">
+                    Entradas ASABB &mdash; <span class="chart-year-label">2026</span>
+                  </h2>
+                  <p class="text-[11px] text-slate-500">Evolução mensal das entradas na categoria ASABB</p>
+                </div>
+                <span class="inline-flex items-center gap-1 text-[11px] font-semibold" style="color:#00b050;">
+                  <span class="w-2.5 h-2.5 rounded-full" style="background:#00b050;"></span>ASABB
+                </span>
+              </div>
+              <div class="relative flex-1 min-h-[220px] w-full">
+                <canvas id="chart-asabb"></canvas>
+              </div>
+            </div>
+          </div>
+
+          <!-- CLONE FINAL (espelho do Card 1 para rolagem infinita) -->
+          <div class="top-carousel-slide flex" data-clone="end">
+            <div class="card-chart-bg rounded-2xl p-4 sm:p-5 w-full flex flex-col">
+              <div class="flex flex-wrap items-center justify-between gap-2 mb-3">
+                <div>
+                  <h2 class="text-xs sm:text-sm font-bold uppercase tracking-wide text-slate-800">
+                    Evolução Geral &mdash; <span class="chart-year-label">2026</span>
+                  </h2>
+                  <p class="text-[11px] text-slate-500">Entradas, Saídas e Patrimônio Acumulado (Jan a Dez)</p>
+                </div>
+                <div class="flex items-center gap-3 text-[11px] font-semibold">
+                  <span class="inline-flex items-center gap-1" style="color:#00b050;"><span class="w-2.5 h-2.5 rounded-full" style="background:#00b050;"></span>Entradas</span>
+                  <span class="inline-flex items-center gap-1" style="color:#ff2100;"><span class="w-2.5 h-2.5 rounded-full" style="background:#ff2100;"></span>Saídas</span>
+                  <span class="inline-flex items-center gap-1" style="color:#0b769f;"><span class="w-2.5 h-2.5 rounded-full" style="background:#0b769f;"></span>Patrimônio</span>
+                </div>
+              </div>
+              <div class="relative flex-1 min-h-[220px] w-full flex items-center justify-center">
+                <img id="clone-img-end" alt="" class="w-full h-full object-contain" />
+              </div>
+            </div>
+          </div>
+
+        </div>
+
+        <!-- Controles e Indicadores do Carrossel de Gráficos -->
+        <div class="flex items-center justify-between gap-2 mt-2.5">
+          <button type="button" onclick="stepTopCarousel(-1)" title="Gráfico anterior" aria-label="Gráfico anterior"
+            class="w-7 h-7 flex items-center justify-center rounded-full bg-white border border-slate-200 hover:bg-slate-100 text-slate-700 font-bold text-sm cursor-pointer">&lsaquo;</button>
+
+          <div class="flex items-center justify-center gap-1.5" id="top-carousel-dots">
+            <button type="button" onclick="scrollTopCarousel(0)" data-dot="0" title="Evolução Geral" class="top-dot h-2 w-6 rounded-full bg-slate-900 transition-all cursor-pointer"></button>
+            <button type="button" onclick="scrollTopCarousel(1)" data-dot="1" title="Cartão de Crédito (Total)" class="top-dot h-2 w-2 rounded-full bg-slate-300 hover:bg-slate-400 transition-all cursor-pointer"></button>
+            <button type="button" onclick="scrollTopCarousel(2)" data-dot="2" title="Cartões por Bandeira/Emissor" class="top-dot h-2 w-2 rounded-full bg-slate-300 hover:bg-slate-400 transition-all cursor-pointer"></button>
+            <button type="button" onclick="scrollTopCarousel(3)" data-dot="3" title="Saldo Mensal" class="top-dot h-2 w-2 rounded-full bg-slate-300 hover:bg-slate-400 transition-all cursor-pointer"></button>
+            <button type="button" onclick="scrollTopCarousel(4)" data-dot="4" title="Entradas ASABB" class="top-dot h-2 w-2 rounded-full bg-slate-300 hover:bg-slate-400 transition-all cursor-pointer"></button>
+          </div>
+
+          <button type="button" onclick="stepTopCarousel(1)" title="Próximo gráfico" aria-label="Próximo gráfico"
+            class="w-7 h-7 flex items-center justify-center rounded-full bg-white border border-slate-200 hover:bg-slate-100 text-slate-700 font-bold text-sm cursor-pointer">&rsaquo;</button>
+        </div>
+      </div>
+
+    </div>
+
+    <!-- ==================== BARRA DE AÇÕES RÁPIDAS ==================== -->
+    <div class="flex items-center justify-between gap-2 mb-4">
+      <div class="flex items-center gap-2 overflow-x-auto">
+        <button id="btn-open-lancamento" title="Novo lançamento" aria-label="Novo lançamento"
+          class="w-9 h-9 shrink-0 flex items-center justify-center rounded-full bg-slate-900 hover:bg-slate-800 text-white transition cursor-pointer">
+          <svg xmlns="http://www.w3.org/2000/svg" class="w-4 h-4" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5" stroke-linecap="round" stroke-linejoin="round"><path d="M5 12h14"/><path d="M12 5v14"/></svg>
+        </button>
+        <button id="btn-open-import" title="Importar extrato (OFX / CSV)" aria-label="Importar extrato (OFX / CSV)"
+          class="w-9 h-9 shrink-0 flex items-center justify-center rounded-full bg-white border border-slate-200 hover:bg-slate-100 text-slate-700 transition cursor-pointer">
+          <svg xmlns="http://www.w3.org/2000/svg" class="w-4 h-4" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"><path d="M21 15v4a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2v-4"/><polyline points="17 8 12 3 7 8"/><line x1="12" x2="12" y1="3" y2="15"/></svg>
+        </button>
+        <button id="btn-open-backups" title="Backups e Roll-back" aria-label="Backups e Roll-back"
+          class="w-9 h-9 shrink-0 flex items-center justify-center rounded-full bg-white border border-slate-200 hover:bg-slate-100 text-slate-700 transition cursor-pointer">
+          <svg xmlns="http://www.w3.org/2000/svg" class="w-4 h-4" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"><path d="M3 12a9 9 0 1 0 9-9 9.75 9.75 0 0 0-6.74 2.74L3 8"/><path d="M3 3v5h5"/><path d="M12 7v5l4 2"/></svg>
+        </button>
+        <button id="btn-delete-all-month" title="Excluir todos os lançamentos do mês" aria-label="Excluir todos os lançamentos do mês"
+          class="w-9 h-9 shrink-0 flex items-center justify-center rounded-full bg-white border border-slate-200 hover:bg-rose-50 hover:border-rose-200 text-slate-500 hover:text-rose-600 transition cursor-pointer">
+          <svg xmlns="http://www.w3.org/2000/svg" class="w-4 h-4" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"><path d="M3 6h18"/><path d="M19 6v14c0 1-1 2-2 2H7c-1 0-2-1-2-2V6"/><path d="M8 6V4c0-1 1-2 2-2h4c1 0 2 1 2 2v2"/><line x1="10" x2="10" y1="11" y2="17"/><line x1="14" x2="14" y1="11" y2="17"/></svg>
+        </button>
+        <button id="btn-undo" title="Desfazer última ação" aria-label="Desfazer" disabled
+          class="w-9 h-9 shrink-0 flex items-center justify-center rounded-full bg-white border border-slate-200 hover:bg-slate-100 text-slate-700 disabled:opacity-35 disabled:cursor-not-allowed transition cursor-pointer">
+          <svg xmlns="http://www.w3.org/2000/svg" class="w-4 h-4" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"><path d="M3 7v6h6"/><path d="M21 17a9 9 0 0 0-9-9 9 9 0 0 0-6 2.3L3 13"/></svg>
+        </button>
+        <button id="btn-redo" title="Refazer última ação" aria-label="Refazer" disabled
+          class="w-9 h-9 shrink-0 flex items-center justify-center rounded-full bg-white border border-slate-200 hover:bg-slate-100 text-slate-700 disabled:opacity-35 disabled:cursor-not-allowed transition cursor-pointer">
+          <svg xmlns="http://www.w3.org/2000/svg" class="w-4 h-4" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"><path d="M21 7v6h-6"/><path d="M3 17a9 9 0 0 1 9-9 9 9 0 0 1 6 2.3l3 2.7"/></svg>
+        </button>
+      </div>
+      <span id="hint-expand" class="text-xs text-slate-400 hidden sm:inline">Toque em um quadro acima para expandir</span>
+    </div>
+
+    <!-- ==================== PAINÉIS EXPANSÍVEIS (OCULTOS NO INÍCIO) ==================== -->
+    <div id="expanded-area" class="space-y-4">
+
+      <!-- PAINEL 1: ENTRADAS -->
+      <section id="panel-creditos" class="expandable-panel hidden bg-white rounded-2xl overflow-hidden">
+        <div class="px-5 py-3.5 flex items-center justify-between panel-header-entradas">
+          <div>
+            <h2 class="text-sm font-bold text-entrada uppercase">Entradas</h2>
+            <span id="badge-creditos" class="text-xs font-bold text-entrada tabular-nums">R$ 0,00</span>
+          </div>
+          <div class="flex items-center gap-2">
+            <button onclick="openLancamentoModal('credito')"
+              class="px-2.5 py-1 rounded-lg bg-entrada hover:brightness-95 text-xs font-semibold cursor-pointer">
+              + Entrada
+            </button>
+            <button onclick="closeExpandedPanel()" title="Recolher" aria-label="Recolher"
+              class="w-7 h-7 flex items-center justify-center rounded-full bg-white/80 hover:bg-white text-slate-500 hover:text-slate-900 border border-slate-200 cursor-pointer">&times;</button>
+          </div>
+        </div>
+        <div class="overflow-y-auto max-h-[60vh]">
           <table class="w-full text-sm text-left">
             <tbody id="tbody-creditos" class="divide-y divide-slate-100"></tbody>
           </table>
         </div>
-      </article>
+      </section>
 
-      <!-- CARD 2: DÉBITOS -->
-      <article class="carousel-card bg-white rounded-2xl border border-slate-200 shadow-sm flex flex-col overflow-hidden min-h-[380px]">
-        <div class="px-5 py-3.5 border-b border-slate-100 flex items-center justify-between bg-rose-50/70">
+      <!-- PAINEL 2: SAÍDAS -->
+      <section id="panel-debitos" class="expandable-panel hidden bg-white rounded-2xl overflow-hidden">
+        <div class="px-5 py-3.5 flex items-center justify-between panel-header-saidas">
           <div>
-            <h2 class="text-sm font-bold text-rose-900 uppercase">Débitos / Despesas</h2>
-            <span id="badge-debitos" class="text-xs font-bold text-rose-700 tabular-nums">R$ 0,00</span>
+            <h2 class="text-sm font-bold text-saida uppercase">Saídas</h2>
+            <span id="badge-debitos" class="text-xs font-bold text-saida tabular-nums">R$ 0,00</span>
           </div>
-          <button onclick="openLancamentoModal('debito')"
-            class="px-2.5 py-1 rounded-lg bg-rose-600 hover:bg-rose-700 text-white text-xs font-semibold cursor-pointer">
-            + Débito
-          </button>
+          <div class="flex items-center gap-2">
+            <button onclick="openLancamentoModal('debito')"
+              class="px-2.5 py-1 rounded-lg bg-saida hover:brightness-95 text-xs font-semibold cursor-pointer">
+              + Saída
+            </button>
+            <button onclick="closeExpandedPanel()" title="Recolher" aria-label="Recolher"
+              class="w-7 h-7 flex items-center justify-center rounded-full bg-white/80 hover:bg-white text-slate-500 hover:text-slate-900 border border-slate-200 cursor-pointer">&times;</button>
+          </div>
         </div>
-        <div class="flex-1 overflow-y-auto max-h-[460px]">
+        <div class="overflow-y-auto max-h-[60vh]">
           <table class="w-full text-sm text-left">
             <tbody id="tbody-debitos" class="divide-y divide-slate-100"></tbody>
           </table>
         </div>
-      </article>
+      </section>
 
-      <!-- CARD 3: INVESTIMENTOS -->
-      <article class="carousel-card bg-white rounded-2xl border border-slate-200 shadow-sm flex flex-col overflow-hidden min-h-[380px]">
+      <!-- PAINEL 3: EXTRATO CRONOLÓGICO (CONTA CORRENTE) -->
+      <section id="panel-extrato" class="expandable-panel hidden bg-white rounded-2xl border border-slate-200 overflow-hidden">
+        <div class="px-5 py-3.5 border-b border-slate-100 flex items-center justify-between bg-slate-100/80">
+          <div>
+            <h2 class="text-sm font-bold text-slate-900 uppercase">Extrato Cronológico do Mês</h2>
+            <span id="badge-extrato" class="text-xs font-semibold text-slate-600 tabular-nums">Entradas e saídas ordenadas por data</span>
+          </div>
+          <div class="flex items-center gap-2">
+            <button onclick="openLancamentoModal('debito')"
+              class="px-2.5 py-1 rounded-lg bg-slate-900 hover:bg-slate-800 text-white text-xs font-semibold cursor-pointer">
+              + Lançar
+            </button>
+            <button onclick="closeExpandedPanel()" title="Recolher" aria-label="Recolher"
+              class="w-7 h-7 flex items-center justify-center rounded-full bg-white hover:bg-slate-50 text-slate-500 hover:text-slate-900 border border-slate-200 cursor-pointer">&times;</button>
+          </div>
+        </div>
+        <div class="overflow-y-auto max-h-[60vh]">
+          <table class="w-full text-sm text-left">
+            <tbody id="tbody-extrato" class="divide-y divide-slate-100"></tbody>
+          </table>
+        </div>
+      </section>
+
+      <!-- PAINEL 4: PATRIMÔNIO ACUMULADO (CONTA CORRENTE + INVESTIMENTOS/ATIVOS) -->
+      <section id="panel-patrimonio" class="expandable-panel hidden bg-white rounded-2xl border border-slate-200 overflow-hidden">
         <div class="px-5 py-3.5 border-b border-slate-100 flex items-center justify-between bg-indigo-50/70">
           <div>
-            <h2 class="text-sm font-bold text-indigo-900 uppercase">Investimentos & Ativos</h2>
-            <span id="badge-investimentos" class="text-xs font-bold text-indigo-700 tabular-nums">R$ 0,00</span>
+            <h2 class="text-sm font-bold text-indigo-900 uppercase">Composição do Patrimônio</h2>
+            <span id="badge-patrimonio-total" class="text-xs font-bold text-indigo-700 tabular-nums">Total: R$ 0,00</span>
           </div>
           <div class="flex items-center gap-1.5">
             <button id="btn-copiar-inv" title="Copiar saldos do mês anterior"
@@ -220,19 +637,43 @@
               class="px-2.5 py-1 rounded-lg bg-indigo-600 hover:bg-indigo-700 text-white text-xs font-semibold cursor-pointer">
               + Ativo
             </button>
+            <button onclick="closeExpandedPanel()" title="Recolher" aria-label="Recolher"
+              class="w-7 h-7 flex items-center justify-center rounded-full bg-white/80 hover:bg-white text-slate-500 hover:text-slate-900 border border-slate-200 cursor-pointer">&times;</button>
           </div>
         </div>
-        <div id="lista-investimentos" class="flex-1 overflow-y-auto max-h-[460px] divide-y divide-slate-100"></div>
-      </article>
+
+        <!-- Linha fixa da Conta Corrente dentro da composição do Patrimônio -->
+        <div class="px-5 py-3.5 flex items-center justify-between gap-2 bg-slate-50/80 border-b border-slate-200">
+          <div>
+            <div class="font-bold text-sm text-slate-900">Conta Corrente</div>
+            <span class="inline-block text-[11px] px-2 py-0.5 rounded-full bg-slate-200 text-slate-700 font-medium mt-0.5">Liquidez Imediata</span>
+          </div>
+          <div class="flex items-center gap-2">
+            <span id="patrimonio-saldo-conta" class="font-bold text-sm text-slate-900 tabular-nums">R$ 0,00</span>
+            <button onclick="document.getElementById('btn-edit-saldo').click()" title="Editar saldo" aria-label="Editar saldo"
+              class="p-1 rounded-lg text-slate-400 hover:text-indigo-600 hover:bg-indigo-50 transition cursor-pointer">
+              <svg xmlns="http://www.w3.org/2000/svg" class="w-4 h-4" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M17 3a2.85 2.83 0 1 1 4 4L7.5 20.5 2 22l1.5-5.5Z"/><path d="m15 5 4 4"/></svg>
+            </button>
+          </div>
+        </div>
+
+        <!-- Subtítulo Investimentos -->
+        <div class="px-5 py-2 bg-white border-b border-slate-100 flex items-center justify-between text-[11px] font-bold uppercase text-slate-400">
+          <span>Investimentos & Ativos</span>
+          <span id="badge-investimentos" class="text-indigo-700 tabular-nums">R$ 0,00</span>
+        </div>
+
+        <div id="lista-investimentos" class="overflow-y-auto max-h-[50vh] divide-y divide-slate-100"></div>
+      </section>
 
     </div>
   </div>
 
   <!-- ==================== MODAL: NOVO LANÇAMENTO ==================== -->
   <div id="modal-lancamento" class="hidden fixed inset-0 z-50 bg-slate-900/50 backdrop-blur-xs flex items-center justify-center p-4">
-    <div class="bg-white w-full max-w-md rounded-2xl shadow-xl border border-slate-200 overflow-hidden">
+    <div class="bg-white w-full max-w-md rounded-2xl border border-slate-200 overflow-hidden">
       <div class="px-5 py-4 border-b border-slate-100 flex items-center justify-between">
-        <h3 class="text-base font-bold text-slate-900">Novo Lançamento</h3>
+        <h3 id="modal-lancamento-title" class="text-base font-bold text-slate-900">Novo Lançamento</h3>
         <button onclick="closeModal('modal-lancamento')" class="text-slate-400 hover:text-slate-700 text-xl leading-none cursor-pointer">&times;</button>
       </div>
 
@@ -240,12 +681,14 @@
         <!-- Tipo -->
         <div class="grid grid-cols-2 gap-2">
           <button type="button" id="tipo-btn-debito" onclick="setLancamentoTipo('debito')"
-            class="py-2 rounded-xl text-sm font-bold border transition cursor-pointer">
-            Débito (-)
+            class="py-2 rounded-xl text-sm font-bold border transition cursor-pointer inline-flex items-center justify-center gap-1.5">
+            <svg xmlns="http://www.w3.org/2000/svg" class="w-4 h-4" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"><path d="M12 5v14"/><path d="m19 12-7 7-7-7"/></svg>
+            <span>Saída</span>
           </button>
           <button type="button" id="tipo-btn-credito" onclick="setLancamentoTipo('credito')"
-            class="py-2 rounded-xl text-sm font-bold border transition cursor-pointer">
-            Crédito (+)
+            class="py-2 rounded-xl text-sm font-bold border transition cursor-pointer inline-flex items-center justify-center gap-1.5">
+            <svg xmlns="http://www.w3.org/2000/svg" class="w-4 h-4" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"><path d="m5 12 7-7 7 7"/><path d="M12 19V5"/></svg>
+            <span>Entrada</span>
           </button>
         </div>
         <input type="hidden" id="lanc-tipo" value="debito" />
@@ -259,9 +702,21 @@
               + Criar nova categoria
             </button>
           </div>
-          <select id="lanc-categoria-select" required
-            class="w-full px-3 py-2.5 rounded-xl border border-slate-300 text-sm bg-white focus:outline-none focus:ring-2 focus:ring-slate-900">
-          </select>
+          <div class="relative" id="cat-combobox">
+            <input type="hidden" id="lanc-categoria-select" required />
+            <div class="relative flex items-center">
+              <span id="cat-selected-icon" class="absolute left-3 text-slate-500 pointer-events-none flex items-center"></span>
+              <input id="cat-search-input" type="text" autocomplete="off" placeholder="Buscar categoria..."
+                class="w-full pl-9 pr-9 py-2.5 rounded-xl border border-slate-300 text-sm bg-white focus:outline-none focus:ring-2 focus:ring-slate-900" />
+              <button type="button" id="cat-dropdown-toggle" tabindex="-1"
+                class="absolute right-2.5 p-1 text-slate-400 hover:text-slate-600 cursor-pointer">
+                <svg xmlns="http://www.w3.org/2000/svg" class="w-4 h-4" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="m6 9 6 6 6-6"/></svg>
+              </button>
+            </div>
+            <div id="cat-dropdown-list"
+              class="hidden absolute z-30 mt-1 w-full max-h-52 overflow-y-auto rounded-xl bg-white border border-slate-200 divide-y divide-slate-100">
+            </div>
+          </div>
 
           <!-- Box inline para criar nova categoria -->
           <div id="nova-cat-box" class="hidden mt-2 p-3 rounded-xl bg-slate-50 border border-slate-200 space-y-2">
@@ -280,8 +735,8 @@
         <!-- Valor -->
         <div>
           <label class="block text-xs font-semibold text-slate-600 uppercase mb-1">Valor (R$)</label>
-          <input id="lanc-valor" type="number" step="0.01" min="0.01" required placeholder="0,00"
-            class="w-full px-3.5 py-2.5 rounded-xl border border-slate-300 text-sm focus:outline-none focus:ring-2 focus:ring-slate-900" />
+          <input id="lanc-valor" type="text" inputmode="numeric" autocomplete="off" required placeholder="0,00"
+            class="w-full px-3.5 py-2.5 rounded-xl border border-slate-300 text-sm tabular-nums focus:outline-none focus:ring-2 focus:ring-slate-900" />
         </div>
 
         <!-- Descrição -->
@@ -302,7 +757,7 @@
             class="px-4 py-2 rounded-xl bg-slate-100 hover:bg-slate-200 text-slate-700 text-sm font-semibold cursor-pointer">
             Cancelar
           </button>
-          <button type="submit"
+          <button type="submit" id="btn-submit-lancamento"
             class="px-5 py-2 rounded-xl bg-slate-900 hover:bg-slate-800 text-white text-sm font-semibold cursor-pointer">
             Salvar Lançamento
           </button>
@@ -311,9 +766,110 @@
     </div>
   </div>
 
+  <!-- ==================== MODAL: IMPORTAR EXTRATO (OFX / CSV) ==================== -->
+  <div id="modal-import" class="hidden fixed inset-0 z-50 bg-slate-900/50 backdrop-blur-xs flex items-center justify-center p-4">
+    <div class="bg-white w-full max-w-2xl rounded-2xl border border-slate-200 overflow-hidden flex flex-col max-h-[90vh]">
+      <div class="px-5 py-4 border-b border-slate-100 flex items-center justify-between shrink-0">
+        <div>
+          <h3 class="text-base font-bold text-slate-900">Importar Extrato Bancário</h3>
+          <p class="text-xs text-slate-500">Suporta arquivos <strong>.OFX</strong> (recomendado) e <strong>.CSV</strong></p>
+        </div>
+        <button onclick="closeModal('modal-import')" class="text-slate-400 hover:text-slate-700 text-xl leading-none cursor-pointer">&times;</button>
+      </div>
+
+      <div class="p-5 overflow-y-auto flex-1 space-y-4">
+        <!-- Input de arquivo -->
+        <label class="flex flex-col items-center justify-center w-full p-5 border-2 border-dashed border-slate-300 rounded-2xl bg-slate-50 hover:bg-slate-100 transition cursor-pointer">
+          <svg xmlns="http://www.w3.org/2000/svg" class="w-7 h-7 text-slate-400 mb-2" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M21 15v4a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2v-4"/><polyline points="17 8 12 3 7 8"/><line x1="12" x2="12" y1="3" y2="15"/></svg>
+          <span id="import-file-label" class="text-sm font-semibold text-slate-700">Toque para selecionar o arquivo .OFX ou .CSV</span>
+          <span class="text-xs text-slate-400 mt-0.5">Processado localmente no seu dispositivo</span>
+          <input id="import-file-input" type="file" accept=".ofx,.OFX,.csv,.CSV,text/csv" class="hidden" />
+        </label>
+
+        <!-- Resumo e Preview -->
+        <div id="import-preview-area" class="hidden space-y-3">
+          <div id="import-dup-banner" class="hidden text-xs text-amber-800 bg-amber-50 border border-amber-200 rounded-xl px-3.5 py-2 font-medium"></div>
+          <div class="flex flex-wrap items-center justify-between gap-2 bg-slate-50 p-3 rounded-xl border border-slate-200">
+            <label class="flex items-center gap-2 text-xs font-semibold text-slate-700 cursor-pointer">
+              <input id="import-select-all" type="checkbox" checked class="rounded border-slate-300" />
+              Selecionar todos (<span id="import-count">0</span>)
+            </label>
+            <div class="text-xs font-semibold text-slate-600 tabular-nums" id="import-summary"></div>
+          </div>
+
+          <div class="overflow-x-auto border border-slate-200 rounded-xl max-h-[300px] overflow-y-auto">
+            <table class="w-full text-xs text-left">
+              <thead class="bg-slate-50 text-slate-500 uppercase sticky top-0 border-b border-slate-200">
+                <tr>
+                  <th class="px-3 py-2 w-8"></th>
+                  <th class="px-2 py-2">Data</th>
+                  <th class="px-2 py-2">Descrição</th>
+                  <th class="px-2 py-2">Categoria</th>
+                  <th class="px-3 py-2 text-right">Valor</th>
+                </tr>
+              </thead>
+              <tbody id="import-tbody" class="divide-y divide-slate-100"></tbody>
+            </table>
+          </div>
+
+          <div class="space-y-2 pt-1">
+            <label class="flex items-center gap-2 text-xs text-slate-700 cursor-pointer select-none">
+              <input id="import-atualizar-saldo" type="checkbox" checked class="rounded border-slate-300" />
+              <span id="import-saldo-label">Atualizar Saldo em Conta Corrente com o resultado dos itens selecionados</span>
+            </label>
+            <p id="import-ledger-info" class="hidden text-[11px] text-indigo-700 bg-indigo-50 border border-indigo-100 rounded-lg px-3 py-1.5"></p>
+          </div>
+        </div>
+      </div>
+
+      <div class="px-5 py-3.5 border-t border-slate-100 flex justify-end gap-2 bg-slate-50/70 shrink-0">
+        <button type="button" onclick="closeModal('modal-import')"
+          class="px-4 py-2 rounded-xl bg-white border border-slate-200 hover:bg-slate-100 text-slate-700 text-sm font-semibold cursor-pointer">
+          Cancelar
+        </button>
+        <button type="button" id="btn-confirm-import" disabled
+          class="px-5 py-2 rounded-xl bg-slate-900 hover:bg-slate-800 disabled:opacity-40 text-white text-sm font-semibold cursor-pointer">
+          Importar Selecionados
+        </button>
+      </div>
+    </div>
+  </div>
+
+  <!-- ==================== MODAL: BACKUPS E ROLL-BACK ==================== -->
+  <div id="modal-backups" class="hidden fixed inset-0 z-50 bg-slate-900/50 backdrop-blur-xs flex items-center justify-center p-4">
+    <div class="bg-white w-full max-w-lg rounded-2xl border border-slate-200 overflow-hidden flex flex-col max-h-[88vh]">
+      <div class="px-5 py-4 border-b border-slate-100 flex items-center justify-between shrink-0">
+        <div>
+          <h3 class="text-base font-bold text-slate-900">Backups e Roll-back</h3>
+          <p class="text-xs text-slate-500">Snapshots automáticos salvos a cada alteração (últimos 30)</p>
+        </div>
+        <button onclick="closeModal('modal-backups')" class="text-slate-400 hover:text-slate-700 text-xl leading-none cursor-pointer">&times;</button>
+      </div>
+
+      <div class="px-5 py-3 bg-slate-50 border-b border-slate-100 flex items-center justify-between gap-2 shrink-0">
+        <span class="text-xs text-slate-600">Ao restaurar, o estado atual é salvo antes por segurança.</span>
+        <button id="btn-criar-backup-manual"
+          class="px-3 py-1.5 rounded-lg bg-slate-900 hover:bg-slate-800 text-white text-xs font-semibold shrink-0 cursor-pointer">
+          + Backup agora
+        </button>
+      </div>
+
+      <div id="lista-backups" class="flex-1 overflow-y-auto divide-y divide-slate-100">
+        <div class="p-8 text-xs text-slate-400 text-center">Carregando backups...</div>
+      </div>
+
+      <div class="px-5 py-3 border-t border-slate-100 flex justify-end bg-slate-50/70 shrink-0">
+        <button type="button" onclick="closeModal('modal-backups')"
+          class="px-4 py-2 rounded-xl bg-white border border-slate-200 hover:bg-slate-100 text-slate-700 text-sm font-semibold cursor-pointer">
+          Fechar
+        </button>
+      </div>
+    </div>
+  </div>
+
   <!-- ==================== MODAL: NOVO INVESTIMENTO ==================== -->
   <div id="modal-investimento" class="hidden fixed inset-0 z-50 bg-slate-900/50 backdrop-blur-xs flex items-center justify-center p-4">
-    <div class="bg-white w-full max-w-md rounded-2xl shadow-xl border border-slate-200 overflow-hidden">
+    <div class="bg-white w-full max-w-md rounded-2xl border border-slate-200 overflow-hidden">
       <div class="px-5 py-4 border-b border-slate-100 flex items-center justify-between">
         <h3 class="text-base font-bold text-slate-900">Adicionar Investimento / Ativo</h3>
         <button onclick="closeModal('modal-investimento')" class="text-slate-400 hover:text-slate-700 text-xl leading-none cursor-pointer">&times;</button>
@@ -337,8 +893,8 @@
           </div>
           <div>
             <label class="block text-xs font-semibold text-slate-600 uppercase mb-1">Saldo (R$)</label>
-            <input id="inv-valor" type="number" step="0.01" min="0.01" required placeholder="0,00"
-              class="w-full px-3.5 py-2.5 rounded-xl border border-slate-300 text-sm" />
+            <input id="inv-valor" type="text" inputmode="numeric" autocomplete="off" required placeholder="0,00"
+              class="w-full px-3.5 py-2.5 rounded-xl border border-slate-300 text-sm tabular-nums" />
           </div>
         </div>
         <div class="flex justify-end gap-2 pt-2">
@@ -352,6 +908,131 @@
           </button>
         </div>
       </form>
+    </div>
+  </div>
+
+  <!-- ==================== MODAL: EDITAR VALOR (SUBSTITUI PROMPT NATIVO) ==================== -->
+  <div id="modal-edit-valor" class="hidden fixed inset-0 z-50 bg-slate-900/50 backdrop-blur-xs flex items-center justify-center p-4">
+    <div class="bg-white w-full max-w-sm rounded-2xl border border-slate-200 overflow-hidden">
+      <div class="px-5 py-4 border-b border-slate-100 flex items-center justify-between">
+        <h3 id="edit-valor-title" class="text-base font-bold text-slate-900 truncate pr-2">Editar Valor</h3>
+        <button onclick="closeModal('modal-edit-valor')" class="text-slate-400 hover:text-slate-700 text-xl leading-none cursor-pointer">&times;</button>
+      </div>
+
+      <form id="form-edit-valor" class="p-5 space-y-4">
+        <div>
+          <label id="edit-valor-label" class="block text-xs font-semibold text-slate-600 uppercase mb-1">Valor (R$)</label>
+          <div class="flex items-center gap-2">
+            <button type="button" id="btn-toggle-sign" title="Alternar positivo/negativo"
+              class="hidden px-3 py-2.5 rounded-xl border border-slate-300 bg-slate-50 hover:bg-slate-100 text-slate-700 font-bold text-sm cursor-pointer shrink-0">
+              &plusmn;
+            </button>
+            <input id="edit-valor-input" type="text" inputmode="numeric" autocomplete="off" required placeholder="0,00"
+              class="w-full px-3.5 py-2.5 rounded-xl border border-slate-300 text-base font-bold tabular-nums focus:outline-none focus:ring-2 focus:ring-slate-900" />
+          </div>
+          <p class="text-[11px] text-slate-400 mt-1.5">Digite apenas números (ex: 100001 &rarr; 1.000,01)</p>
+        </div>
+
+        <div class="flex justify-end gap-2 pt-1">
+          <button type="button" onclick="closeModal('modal-edit-valor')"
+            class="px-4 py-2 rounded-xl bg-slate-100 hover:bg-slate-200 text-slate-700 text-sm font-semibold cursor-pointer">
+            Cancelar
+          </button>
+          <button type="submit"
+            class="px-5 py-2 rounded-xl bg-slate-900 hover:bg-slate-800 text-white text-sm font-semibold cursor-pointer">
+            Salvar
+          </button>
+        </div>
+      </form>
+    </div>
+  </div>
+
+  <!-- ==================== MODAL: CONFIGURAÇÕES (TEMA E METAS) ==================== -->
+  <div id="modal-settings" class="hidden fixed inset-0 z-50 bg-slate-900/50 backdrop-blur-xs flex items-center justify-center p-4">
+    <div class="bg-white w-full max-w-md rounded-2xl border border-slate-200 overflow-hidden">
+      <div class="px-5 py-4 border-b border-slate-100 flex items-center justify-between">
+        <h3 class="text-base font-bold text-slate-900">Configurações</h3>
+        <button onclick="closeModal('modal-settings')" class="text-slate-400 hover:text-slate-700 text-xl leading-none cursor-pointer">&times;</button>
+      </div>
+
+      <form id="form-settings" class="p-5 space-y-5">
+        <!-- Tema -->
+        <div>
+          <label class="block text-xs font-semibold text-slate-600 uppercase mb-2">Aparência</label>
+          <div class="grid grid-cols-2 gap-2">
+            <button type="button" id="theme-btn-light" onclick="setThemePreference('light')"
+              class="py-2.5 px-3 rounded-xl text-sm font-bold border transition cursor-pointer inline-flex items-center justify-center gap-2">
+              <svg xmlns="http://www.w3.org/2000/svg" class="w-4 h-4" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><circle cx="12" cy="12" r="4"/><path d="M12 2v2"/><path d="M12 20v2"/><path d="m4.93 4.93 1.41 1.41"/><path d="m17.66 17.66 1.41 1.41"/><path d="M2 12h2"/><path d="M20 12h2"/><path d="m6.34 17.66-1.41 1.41"/><path d="m19.07 4.93-1.41 1.41"/></svg>
+              Claro
+            </button>
+            <button type="button" id="theme-btn-dark" onclick="setThemePreference('dark')"
+              class="py-2.5 px-3 rounded-xl text-sm font-bold border transition cursor-pointer inline-flex items-center justify-center gap-2">
+              <svg xmlns="http://www.w3.org/2000/svg" class="w-4 h-4" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M12 3a6 6 0 0 0 9 9 9 9 0 1 1-9-9Z"/></svg>
+              Escuro
+            </button>
+          </div>
+        </div>
+
+        <!-- Metas Mensais -->
+        <div class="space-y-3 pt-1 border-t border-slate-100">
+          <p class="text-xs font-semibold text-slate-600 uppercase">Metas Mensais</p>
+          <div>
+            <label class="block text-xs font-medium text-slate-500 mb-1">Meta de Entradas (R$)</label>
+            <input id="meta-entradas-input" type="text" inputmode="numeric" autocomplete="off" placeholder="0,00 (sem meta)"
+              class="w-full px-3.5 py-2.5 rounded-xl border border-slate-300 text-sm tabular-nums focus:outline-none focus:ring-2 focus:ring-blue-600" />
+            <p class="text-[11px] text-slate-400 mt-1">Acima da meta, a barra de Entradas fica <span class="text-emerald-600 font-semibold">verde</span>.</p>
+          </div>
+          <div>
+            <label class="block text-xs font-medium text-slate-500 mb-1">Meta de Saídas (R$)</label>
+            <input id="meta-saidas-input" type="text" inputmode="numeric" autocomplete="off" placeholder="0,00 (sem meta)"
+              class="w-full px-3.5 py-2.5 rounded-xl border border-slate-300 text-sm tabular-nums focus:outline-none focus:ring-2 focus:ring-rose-600" />
+            <p class="text-[11px] text-slate-400 mt-1">Acima da meta, a barra de Saídas fica <span class="text-amber-500 font-semibold">amarela</span>.</p>
+          </div>
+        </div>
+
+        <div class="flex justify-end gap-2 pt-2">
+          <button type="button" onclick="closeModal('modal-settings')"
+            class="px-4 py-2 rounded-xl bg-slate-100 hover:bg-slate-200 text-slate-700 text-sm font-semibold cursor-pointer">
+            Cancelar
+          </button>
+          <button type="submit"
+            class="px-5 py-2 rounded-xl bg-slate-900 hover:bg-slate-800 text-white text-sm font-semibold cursor-pointer">
+            Salvar Configurações
+          </button>
+        </div>
+      </form>
+    </div>
+  </div>
+
+  <!-- ==================== MODAL: CALENDÁRIO QUADRADO DE MESES ==================== -->
+  <div id="modal-month-picker" class="hidden fixed inset-0 z-50 bg-slate-900/50 backdrop-blur-xs flex items-center justify-center p-4">
+    <div id="month-picker-card" class="bg-white w-[290px] sm:w-[310px] aspect-square rounded-2xl p-5 flex flex-col justify-between select-none" style="touch-action: pan-y;">
+      <!-- Cabeçalho do Ano -->
+      <div class="flex items-center justify-between">
+        <button type="button" id="mp-prev-year" title="Ano anterior"
+          class="w-8 h-8 flex items-center justify-center rounded-full hover:bg-slate-100 text-slate-700 font-bold text-lg cursor-pointer">&lsaquo;</button>
+        <div class="text-center">
+          <span id="mp-year-label" class="text-base font-bold text-slate-900 tabular-nums">2026</span>
+          <p class="text-[10px] text-slate-400 leading-none mt-0.5">Arraste para mudar o ano</p>
+        </div>
+        <button type="button" id="mp-next-year" title="Próximo ano"
+          class="w-8 h-8 flex items-center justify-center rounded-full hover:bg-slate-100 text-slate-700 font-bold text-lg cursor-pointer">&rsaquo;</button>
+      </div>
+
+      <!-- Grade 3x4 de Meses -->
+      <div id="mp-months-grid" class="grid grid-cols-3 gap-2 flex-1 my-3 items-stretch"></div>
+
+      <!-- Rodapé -->
+      <div class="flex items-center justify-between pt-1">
+        <button type="button" id="mp-btn-today"
+          class="text-xs font-bold text-slate-600 hover:text-slate-900 px-2 py-1 rounded-lg hover:bg-slate-100 cursor-pointer">
+          Mês atual
+        </button>
+        <button type="button" onclick="closeModal('modal-month-picker')"
+          class="text-xs font-bold text-slate-500 hover:text-slate-900 px-2 py-1 rounded-lg hover:bg-slate-100 cursor-pointer">
+          Fechar
+        </button>
+      </div>
     </div>
   </div>
 
@@ -371,10 +1052,10 @@
 
     // Categorias pré-existentes (usadas como base e fallback local)
     const DEFAULT_CATEGORIAS = {
-      credito: ['Salário', 'ASABB', 'Auxílio-creche', 'PLR', '13o', 'Rendimentos', 'Reembolso', 'Outros'],
+      credito: ['Salário', 'ASABB', 'Auxílio-creche', 'PLR', 'Décimo-terceiro', 'Rendimentos', 'Reembolso', 'Outros'],
       debito: [
-        'Aluguel', 'Cartões', 'Combustível', 'Farmácia', 'Mercado', 'Luz', 'Escola',
-        'Diarista', 'Gasolina', 'Aporte extra CASSI', 'Seguro do carro', 'IRPF',
+        'Aluguel', 'Cartões', 'Combustível', 'Farmácia', 'Mercado', 'Luz', 'Educação',
+        'Serviços', 'Diarista', 'Gasolina', 'Aporte extra CASSI', 'Seguro do carro', 'IRPF',
         'OAB', 'IPVA', 'IPTU', 'Restaurantes', 'Saúde', 'Lazer', 'Vestuário',
         'Assinaturas', 'Manutenção', 'Outros'
       ]
@@ -394,6 +1075,13 @@
     let currentSaldoConta = 0;
 
     const brl = (v) => Number(v || 0).toLocaleString('pt-BR', { style: 'currency', currency: 'BRL' });
+    const fmtNum = (v) => Number(v || 0).toLocaleString('pt-BR', { minimumFractionDigits: 2, maximumFractionDigits: 2 });
+    const MONTH_ABBR = ['jan', 'fev', 'mar', 'abr', 'mai', 'jun', 'jul', 'ago', 'set', 'out', 'nov', 'dez'];
+    const formatMonthShort = (ym) => {
+      const [y, m] = String(ym || '').split('-').map(Number);
+      if (!y || !m) return ym || '';
+      return `${MONTH_ABBR[m - 1]}/${y}`;
+    };
 
     const showToast = (msg) => {
       const t = document.getElementById('toast');
@@ -412,6 +1100,111 @@
     function escapeHtml(str) {
       return String(str || '').replace(/[&<>"']/g, m => ({ '&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;' }[m]));
     }
+
+    // ==================== MÁSCARA AUTOMÁTICA DE MOEDA (CENTAVOS) ====================
+    function formatCurrencyInputString(raw, allowNegative = false) {
+      const str = String(raw || '');
+      const isNeg = allowNegative && str.includes('-');
+      const digits = str.replace(/\D/g, '');
+      if (!digits) return isNeg ? '-' : '';
+      const cents = parseInt(digits, 10);
+      const formatted = (cents / 100).toLocaleString('pt-BR', {
+        minimumFractionDigits: 2,
+        maximumFractionDigits: 2
+      });
+      return isNeg ? `-${formatted}` : formatted;
+    }
+
+    function parseMaskedCurrency(str) {
+      const raw = String(str || '').trim();
+      const isNeg = raw.startsWith('-');
+      const digits = raw.replace(/\D/g, '');
+      if (!digits) return NaN;
+      const val = parseInt(digits, 10) / 100;
+      return isNeg ? -val : val;
+    }
+
+    function setMaskedCurrencyValue(inputEl, numValue) {
+      if (numValue === null || numValue === undefined || isNaN(numValue)) {
+        inputEl.value = '';
+        return;
+      }
+      const isNeg = Number(numValue) < 0;
+      const absFormatted = Math.abs(Number(numValue)).toLocaleString('pt-BR', {
+        minimumFractionDigits: 2,
+        maximumFractionDigits: 2
+      });
+      inputEl.value = isNeg ? `-${absFormatted}` : absFormatted;
+    }
+
+    function attachCurrencyMask(inputEl, allowNegative = false) {
+      if (!inputEl) return;
+      inputEl.dataset.allowNegative = allowNegative ? '1' : '0';
+      inputEl.addEventListener('input', () => {
+        const allowNeg = inputEl.dataset.allowNegative === '1';
+        inputEl.value = formatCurrencyInputString(inputEl.value, allowNeg);
+      });
+      inputEl.addEventListener('keydown', (e) => {
+        const allowNeg = inputEl.dataset.allowNegative === '1';
+        if (allowNeg && e.key === '-') {
+          e.preventDefault();
+          if (inputEl.value.startsWith('-')) {
+            inputEl.value = inputEl.value.slice(1);
+          } else {
+            inputEl.value = '-' + inputEl.value;
+          }
+        }
+      });
+    }
+
+    attachCurrencyMask(document.getElementById('lanc-valor'), false);
+    attachCurrencyMask(document.getElementById('inv-valor'), false);
+    attachCurrencyMask(document.getElementById('edit-valor-input'), true);
+
+    let editValorCallback = null;
+
+    function openEditValorModal({ title, label, initialValue, allowNegative = false, onSave }) {
+      document.getElementById('edit-valor-title').textContent = title;
+      document.getElementById('edit-valor-label').textContent = label || 'Valor (R$)';
+      const input = document.getElementById('edit-valor-input');
+      const signBtn = document.getElementById('btn-toggle-sign');
+      input.dataset.allowNegative = allowNegative ? '1' : '0';
+      signBtn.classList.toggle('hidden', !allowNegative);
+      setMaskedCurrencyValue(input, initialValue);
+      editValorCallback = onSave;
+      document.getElementById('modal-edit-valor').classList.remove('hidden');
+      setTimeout(() => {
+        input.focus();
+        input.setSelectionRange(input.value.length, input.value.length);
+      }, 50);
+    }
+
+    document.getElementById('btn-toggle-sign').addEventListener('click', () => {
+      const input = document.getElementById('edit-valor-input');
+      if (input.value.startsWith('-')) {
+        input.value = input.value.slice(1);
+      } else {
+        input.value = '-' + (input.value || '0,00');
+      }
+      input.focus();
+    });
+
+    document.getElementById('modal-edit-valor').addEventListener('click', (e) => {
+      if (e.target.id === 'modal-edit-valor') closeModal('modal-edit-valor');
+    });
+
+    document.getElementById('form-edit-valor').addEventListener('submit', async (e) => {
+      e.preventDefault();
+      const input = document.getElementById('edit-valor-input');
+      const allowNeg = input.dataset.allowNegative === '1';
+      const valor = parseMaskedCurrency(input.value);
+      if (isNaN(valor) || (!allowNeg && valor < 0)) {
+        return showToast('Valor inválido.');
+      }
+      const cb = editValorCallback;
+      closeModal('modal-edit-valor');
+      if (cb) await cb(valor);
+    });
 
     // ==================== CATEGORIAS (SUPABASE + FALLBACK LOCAL) ====================
     async function loadCategorias() {
@@ -437,19 +1230,185 @@
       populateCategoriaSelect(document.getElementById('lanc-tipo').value);
     }
 
+    // ==================== ÍCONES DAS CATEGORIAS ====================
+    function getCategoryIcon(catName) {
+      const n = String(catName || '').toLowerCase().normalize('NFD').replace(/[\u0300-\u036f]/g, '');
+      const base = 'xmlns="http://www.w3.org/2000/svg" class="w-4 h-4 shrink-0" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"';
+      if (/salari|plr|decimo|13o|asabb/.test(n)) return `<svg ${base}><rect width="20" height="12" x="2" y="6" rx="2"/><circle cx="12" cy="12" r="2"/><path d="M6 12h.01M18 12h.01"/></svg>`;
+      if (/creche|educac|escola/.test(n)) return `<svg ${base}><path d="M22 10v6M2 10l10-5 10 5-10 5z"/><path d="M6 12v5c3 3 9 3 12 0v-5"/></svg>`;
+      if (/rendim/.test(n)) return `<svg ${base}><polyline points="22 7 13.5 15.5 8.5 10.5 2 17"/><polyline points="16 7 22 7 22 13"/></svg>`;
+      if (/reemb/.test(n)) return `<svg ${base}><path d="M3 12a9 9 0 1 0 9-9 9.75 9.75 0 0 0-6.74 2.74L3 8"/><path d="M3 3v5h5"/></svg>`;
+      if (/aluguel|iptu|condom/.test(n)) return `<svg ${base}><path d="m3 9 9-7 9 7v11a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2z"/><polyline points="9 22 9 12 15 12 15 22"/></svg>`;
+      if (/carta/.test(n)) return `<svg ${base}><rect width="20" height="14" x="2" y="5" rx="2"/><line x1="2" x2="22" y1="10" y2="10"/></svg>`;
+      if (/combust|gasol/.test(n)) return `<svg ${base}><line x1="3" x2="15" y1="22" y2="22"/><line x1="4" x2="14" y1="9" y2="9"/><path d="M14 22V4a2 2 0 0 0-2-2H6a2 2 0 0 0-2 2v18"/><path d="M14 13h2a2 2 0 0 1 2 2v2a2 2 0 0 0 2 2h0a2 2 0 0 0 2-2V9.83a2 2 0 0 0-.59-1.42L18 5"/></svg>`;
+      if (/carro|ipva|seguro/.test(n)) return `<svg ${base}><path d="M19 17h2c.6 0 1-.4 1-1v-3c0-.9-.7-1.7-1.5-1.9C18.7 10.6 16 10 16 10s-1.3-1.4-2.2-2.3c-.5-.4-1.1-.7-1.8-.7H5c-.6 0-1.1.4-1.4.9l-1.4 2.9A3.7 3.7 0 0 0 2 12v4c0 .6.4 1 1 1h2"/><circle cx="7" cy="17" r="2"/><path d="M9 17h6"/><circle cx="17" cy="17" r="2"/></svg>`;
+      if (/farmac|saude|cassi/.test(n)) return `<svg ${base}><path d="M19 14c1.49-1.46 3-3.21 3-5.5A5.5 5.5 0 0 0 16.5 3c-1.76 0-3 .5-4.5 2-1.5-1.5-2.74-2-4.5-2A5.5 5.5 0 0 0 2 8.5c0 2.3 1.5 4.05 3 5.5l7 7Z"/></svg>`;
+      if (/mercad/.test(n)) return `<svg ${base}><circle cx="8" cy="21" r="1"/><circle cx="19" cy="21" r="1"/><path d="M2.05 2.05h2l2.66 12.42a2 2 0 0 0 2 1.58h9.78a2 2 0 0 0 1.95-1.57l1.65-7.43H5.12"/></svg>`;
+      if (/luz|energ/.test(n)) return `<svg ${base}><polygon points="13 2 3 14 12 14 11 22 21 10 12 10 13 2"/></svg>`;
+      if (/restaur|lanch|food/.test(n)) return `<svg ${base}><path d="M3 2v7c0 1.1.9 2 2 2h4a2 2 0 0 0 2-2V2"/><path d="M7 2v20"/><path d="M21 15V2v0a5 5 0 0 0-5 5v6c0 1.1.9 2 2 2h3Zm0 0v7"/></svg>`;
+      if (/servic|manutenc|diarist/.test(n)) return `<svg ${base}><path d="M14.7 6.3a1 1 0 0 0 0 1.4l1.6 1.6a1 1 0 0 0 1.4 0l3.77-3.77a6 6 0 0 1-7.94 7.94l-6.91 6.91a2.12 2.12 0 0 1-3-3l6.91-6.91a6 6 0 0 1 7.94-7.94l-3.76 3.76z"/></svg>`;
+      if (/irpf|oab|impost/.test(n)) return `<svg ${base}><path d="M14 2H6a2 2 0 0 0-2 2v16a2 2 0 0 0 2 2h12a2 2 0 0 0 2-2V8z"/><polyline points="14 2 14 8 20 8"/><line x1="16" x2="8" y1="13" y2="13"/><line x1="16" x2="8" y1="17" y2="17"/></svg>`;
+      if (/lazer/.test(n)) return `<svg ${base}><circle cx="12" cy="12" r="10"/><path d="M8 14s1.5 2 4 2 4-2 4-2"/><line x1="9" x2="9.01" y1="9" y2="9"/><line x1="15" x2="15.01" y1="9" y2="9"/></svg>`;
+      if (/vestuar|roupa/.test(n)) return `<svg ${base}><path d="M20.38 3.46 16 2a4 4 0 0 1-8 0L3.62 3.46a2 2 0 0 0-1.34 2.23l.58 3.47a1 1 0 0 0 .99.84H6v10c0 1.1.9 2 2 2h8a2 2 0 0 0 2-2V10h2.15a1 1 0 0 0 .99-.84l.58-3.47a2 2 0 0 0-1.34-2.23z"/></svg>`;
+      if (/assinat/.test(n)) return `<svg ${base}><rect width="20" height="15" x="2" y="7" rx="2" ry="2"/><polyline points="17 2 12 7 7 2"/></svg>`;
+      return `<svg ${base}><path d="M12.586 2.586A2 2 0 0 0 11.172 2H4a2 2 0 0 0-2 2v7.172a2 2 0 0 0 .586 1.414l8.704 8.704a2.426 2.426 0 0 0 3.42 0l6.58-6.58a2.426 2.426 0 0 0 0-3.42z"/><circle cx="7.5" cy="7.5" r=".5" fill="currentColor"/></svg>`;
+    }
+
+    function normalizeSearch(s) {
+      return String(s || '').toLowerCase().normalize('NFD').replace(/[\u0300-\u036f]/g, '');
+    }
+
+    function selectCategoryValue(catName) {
+      document.getElementById('lanc-categoria-select').value = catName;
+      document.getElementById('cat-search-input').value = catName;
+      document.getElementById('cat-selected-icon').innerHTML = getCategoryIcon(catName);
+      document.getElementById('cat-dropdown-list').classList.add('hidden');
+    }
+
+    function renderCategoryDropdown(tipo, query = '') {
+      const listEl = document.getElementById('cat-dropdown-list');
+      const all = categoriasCache[tipo] || [];
+      const q = normalizeSearch(query).trim();
+      const filtered = q ? all.filter(c => normalizeSearch(c).includes(q)) : all;
+
+      if (!filtered.length) {
+        listEl.innerHTML = `<div class="px-3.5 py-3 text-xs text-slate-400 text-center">Nenhuma categoria encontrada.</div>`;
+        return;
+      }
+
+      const currentVal = document.getElementById('lanc-categoria-select').value;
+      listEl.innerHTML = filtered.map(cat => {
+        const active = cat === currentVal ? 'bg-slate-100 font-bold' : 'hover:bg-slate-50';
+        return `
+          <button type="button" onclick="selectCategoryValue('${escapeHtml(cat)}')"
+            class="w-full px-3.5 py-2.5 text-left text-sm text-slate-800 flex items-center gap-2.5 transition cursor-pointer ${active}">
+            <span class="text-slate-500">${getCategoryIcon(cat)}</span>
+            <span class="truncate">${escapeHtml(cat)}</span>
+          </button>`;
+      }).join('');
+    }
+
     function populateCategoriaSelect(tipo, selectedValue = null) {
-      const sel = document.getElementById('lanc-categoria-select');
       const list = categoriasCache[tipo] || [];
-      sel.innerHTML = list.map(cat => `<option value="${escapeHtml(cat)}">${escapeHtml(cat)}</option>`).join('');
-      if (selectedValue && list.includes(selectedValue)) {
-        sel.value = selectedValue;
+      const chosen = (selectedValue && list.includes(selectedValue)) ? selectedValue : (list[0] || '');
+      document.getElementById('lanc-categoria-select').value = chosen;
+      document.getElementById('cat-search-input').value = chosen;
+      document.getElementById('cat-selected-icon').innerHTML = getCategoryIcon(chosen);
+      renderCategoryDropdown(tipo, '');
+    }
+
+    (function initCategoryCombobox() {
+      const input = document.getElementById('cat-search-input');
+      const listEl = document.getElementById('cat-dropdown-list');
+      const toggleBtn = document.getElementById('cat-dropdown-toggle');
+
+      input.addEventListener('focus', () => {
+        const tipo = document.getElementById('lanc-tipo').value;
+        input.select();
+        renderCategoryDropdown(tipo, '');
+        listEl.classList.remove('hidden');
+      });
+
+      input.addEventListener('input', () => {
+        const tipo = document.getElementById('lanc-tipo').value;
+        renderCategoryDropdown(tipo, input.value);
+        listEl.classList.remove('hidden');
+        // Atualiza o ícone conforme o primeiro match ou padrão
+        const q = normalizeSearch(input.value).trim();
+        const match = (categoriasCache[tipo] || []).find(c => normalizeSearch(c) === q);
+        if (match) {
+          document.getElementById('lanc-categoria-select').value = match;
+          document.getElementById('cat-selected-icon').innerHTML = getCategoryIcon(match);
+        }
+      });
+
+      toggleBtn.addEventListener('click', () => {
+        const tipo = document.getElementById('lanc-tipo').value;
+        if (listEl.classList.contains('hidden')) {
+          renderCategoryDropdown(tipo, '');
+          listEl.classList.remove('hidden');
+          input.focus();
+        } else {
+          listEl.classList.add('hidden');
+        }
+      });
+
+      document.addEventListener('click', (e) => {
+        if (!e.target.closest('#cat-combobox')) {
+          listEl.classList.add('hidden');
+          // Garante que o texto exibido volte para a categoria válida selecionada
+          const valid = document.getElementById('lanc-categoria-select').value;
+          if (valid && input.value !== valid) {
+            input.value = valid;
+            document.getElementById('cat-selected-icon').innerHTML = getCategoryIcon(valid);
+          }
+        }
+      });
+    })();
+
+    // ==================== CONFIGURAÇÕES (TEMA CLARO/ESCURO & METAS MENSAIS) ====================
+    function loadSettings() {
+      const saved = JSON.parse(localStorage.getItem('personal_settings') || '{}');
+      return {
+        theme: saved.theme || 'light',
+        metaEntradas: Number(saved.metaEntradas || 0),
+        metaSaidas: Number(saved.metaSaidas || 0)
+      };
+    }
+
+    let appSettings = loadSettings();
+
+    function applyTheme(theme) {
+      document.documentElement.classList.toggle('dark', theme === 'dark');
+      const btnLight = document.getElementById('theme-btn-light');
+      const btnDark = document.getElementById('theme-btn-dark');
+      if (btnLight && btnDark) {
+        if (theme === 'dark') {
+          btnDark.className = 'py-2.5 px-3 rounded-xl text-sm font-bold border transition cursor-pointer inline-flex items-center justify-center gap-2 bg-slate-900 text-white border-slate-900';
+          btnLight.className = 'py-2.5 px-3 rounded-xl text-sm font-bold border transition cursor-pointer inline-flex items-center justify-center gap-2 bg-white text-slate-600 border-slate-200 hover:bg-slate-50';
+        } else {
+          btnLight.className = 'py-2.5 px-3 rounded-xl text-sm font-bold border transition cursor-pointer inline-flex items-center justify-center gap-2 bg-slate-900 text-white border-slate-900';
+          btnDark.className = 'py-2.5 px-3 rounded-xl text-sm font-bold border transition cursor-pointer inline-flex items-center justify-center gap-2 bg-white text-slate-600 border-slate-200 hover:bg-slate-50';
+        }
       }
     }
+
+    window.setThemePreference = (theme) => {
+      appSettings.theme = theme;
+      applyTheme(theme);
+    };
+
+    applyTheme(appSettings.theme);
+    attachCurrencyMask(document.getElementById('meta-entradas-input'), false);
+    attachCurrencyMask(document.getElementById('meta-saidas-input'), false);
+
+    document.getElementById('btn-open-settings').addEventListener('click', () => {
+      applyTheme(appSettings.theme);
+      setMaskedCurrencyValue(document.getElementById('meta-entradas-input'), appSettings.metaEntradas > 0 ? appSettings.metaEntradas : null);
+      setMaskedCurrencyValue(document.getElementById('meta-saidas-input'), appSettings.metaSaidas > 0 ? appSettings.metaSaidas : null);
+      document.getElementById('modal-settings').classList.remove('hidden');
+    });
+
+    document.getElementById('modal-settings').addEventListener('click', (e) => {
+      if (e.target.id === 'modal-settings') closeModal('modal-settings');
+    });
+
+    document.getElementById('form-settings').addEventListener('submit', (e) => {
+      e.preventDefault();
+      const me = parseMaskedCurrency(document.getElementById('meta-entradas-input').value);
+      const ms = parseMaskedCurrency(document.getElementById('meta-saidas-input').value);
+      appSettings.metaEntradas = (!isNaN(me) && me > 0) ? me : 0;
+      appSettings.metaSaidas = (!isNaN(ms) && ms > 0) ? ms : 0;
+      localStorage.setItem('personal_settings', JSON.stringify(appSettings));
+      closeModal('modal-settings');
+      showToast('Configurações salvas!');
+      loadMonthData(currentMonth);
+    });
 
     document.getElementById('btn-toggle-nova-cat').addEventListener('click', () => {
       const box = document.getElementById('nova-cat-box');
       const tipo = document.getElementById('lanc-tipo').value;
-      document.getElementById('nova-cat-tipo-label').textContent = tipo === 'credito' ? 'Crédito' : 'Débito';
+      document.getElementById('nova-cat-tipo-label').textContent = tipo === 'credito' ? 'Entrada' : 'Saída';
       box.classList.toggle('hidden');
       if (!box.classList.contains('hidden')) {
         document.getElementById('nova-cat-input').focus();
@@ -499,9 +1458,10 @@
         authEl.classList.add('hidden');
         appEl.classList.remove('hidden');
         document.getElementById('user-email-label').textContent = session.user.email;
-        document.getElementById('month-picker').value = currentMonth;
+        document.getElementById('month-display').textContent = formatMonthShort(currentMonth);
         loadCategorias();
         loadMonthData(currentMonth);
+        setTimeout(initInfiniteCarouselPosition, 60);
       } else {
         authEl.classList.remove('hidden');
         appEl.classList.add('hidden');
@@ -565,16 +1525,19 @@
 
     async function loadMonthData(ym) {
       currentMonth = ym;
-      document.getElementById('month-picker').value = ym;
+      document.getElementById('month-display').textContent = formatMonthShort(ym);
+      clearSelectionMode(false);
 
       try {
         const mesInfo = await ensureMonthExists(ym);
         currentSaldoConta = Number(mesInfo.saldo_conta || 0);
 
-        const [lancRes, invRes, prevPatrimonio] = await Promise.all([
+        const prevYm = shiftMonth(ym, -1);
+        const [lancRes, invRes, prevPatrimonio, prevLancRes] = await Promise.all([
           supabaseClient.from('lancamentos').select('*').eq('ano_mes', ym).order('created_at', { ascending: true }),
           supabaseClient.from('investimentos').select('*').eq('ano_mes', ym).order('nome', { ascending: true }),
-          getPatrimonioMes(shiftMonth(ym, -1))
+          getPatrimonioMes(prevYm),
+          supabaseClient.from('lancamentos').select('tipo, valor').eq('ano_mes', prevYm)
         ]);
 
         if (lancRes.error) throw lancRes.error;
@@ -591,37 +1554,75 @@
         const totalInvest = investimentos.reduce((s, x) => s + Number(x.valor), 0);
         const patrimonio = currentSaldoConta + totalInvest;
 
-        // KPIs
-        document.getElementById('kpi-creditos').textContent = brl(totalCreditos);
+        // KPIs Entradas & Saídas
+        document.getElementById('kpi-creditos').textContent = fmtNum(totalCreditos);
         document.getElementById('badge-creditos').textContent = brl(totalCreditos);
-        document.getElementById('kpi-debitos').textContent = brl(totalDebitos);
+        document.getElementById('kpi-debitos').textContent = totalDebitos > 0 ? `-${fmtNum(totalDebitos)}` : fmtNum(0);
         document.getElementById('badge-debitos').textContent = brl(totalDebitos);
-        document.getElementById('kpi-debitos-count').textContent = `${debitos.length} lançamento(s)`;
 
         const resEl = document.getElementById('kpi-resultado');
-        resEl.textContent = `Resultado: ${resultado >= 0 ? '+' : ''}${brl(resultado)}`;
-        resEl.className = `text-[11px] sm:text-xs mt-1 tabular-nums font-semibold ${resultado >= 0 ? 'text-emerald-600' : 'text-rose-600'}`;
+        resEl.textContent = `Saldo: ${resultado >= 0 ? '+' : ''}${fmtNum(resultado)}`;
+        resEl.className = 'text-[11px] font-bold mt-2 tabular-nums truncate';
+        resEl.style.color = resultado < 0 ? '#ff2100' : '#00b050';
 
-        document.getElementById('kpi-saldo-conta').textContent = brl(currentSaldoConta);
-        document.getElementById('kpi-investimentos').textContent = brl(totalInvest);
-        document.getElementById('badge-investimentos').textContent = brl(totalInvest);
-        document.getElementById('kpi-patrimonio').textContent = brl(patrimonio);
+        // Barras de progresso com metas (informação flutuante + arraste)
+        currentMonthTotals.entradas = totalCreditos;
+        currentMonthTotals.saidas = totalDebitos;
+        renderProgressBar('entradas');
+        renderProgressBar('saidas');
 
-        const varEl = document.getElementById('kpi-variacao');
-        if (prevPatrimonio !== null && prevPatrimonio !== 0) {
-          const diff = patrimonio - prevPatrimonio;
-          const pct = (diff / prevPatrimonio) * 100;
-          const sign = diff >= 0 ? '+' : '';
-          varEl.textContent = `${sign}${brl(diff)} (${sign}${pct.toFixed(1)}%) vs ant.`;
-          varEl.className = `text-[11px] sm:text-xs mt-1 tabular-nums truncate ${diff >= 0 ? 'text-emerald-400' : 'text-rose-400'}`;
-        } else {
-          varEl.textContent = 'Sem base no mês anterior';
-          varEl.className = 'text-[11px] sm:text-xs mt-1 text-slate-400';
+        // Pílulas de delta vs. mês anterior
+        const prevLanc = prevLancRes.data || [];
+        const prevEntradas = prevLanc.filter(l => l.tipo === 'credito' && Number(l.valor) > 0).reduce((s, x) => s + Number(x.valor), 0);
+        const prevSaidas = prevLanc.filter(l => l.tipo === 'debito' && Number(l.valor) > 0).reduce((s, x) => s + Number(x.valor), 0);
+
+        function updateDeltaPill(elId, atual, anterior, isEntrada) {
+          const el = document.getElementById(elId);
+          if (!el) return;
+          if (anterior === null || anterior === undefined || anterior <= 0) {
+            el.textContent = 'Sem base ant.';
+            el.className = 'delta-neutral inline-flex items-center justify-center gap-3 px-2.5 py-0.5 rounded-full text-[10px] font-bold tabular-nums mx-auto max-w-full truncate';
+            return;
+          }
+          const diff = atual - anterior;
+          const pct = (diff / anterior) * 100;
+          const sign = diff >= 0 ? '+' : '-';
+          const absVal = fmtNum(Math.abs(diff));
+          const absPct = Math.abs(pct).toLocaleString('pt-BR', { minimumFractionDigits: 1, maximumFractionDigits: 1 });
+          el.innerHTML = `<span>${sign}${absVal}</span><span>${sign}${absPct}%</span>`;
+          let deltaCls = 'delta-neutral';
+          if (diff > 0) {
+            deltaCls = isEntrada ? 'delta-pos' : 'delta-neg';
+          } else if (diff < 0) {
+            deltaCls = isEntrada ? 'delta-neg' : 'delta-pos';
+          }
+          el.className = `${deltaCls} inline-flex items-center justify-center gap-3 px-2.5 py-0.5 rounded-full text-[10px] font-bold tabular-nums mx-auto max-w-full truncate`;
         }
 
-        renderLancamentos('tbody-creditos', creditos, 'text-emerald-700');
-        renderLancamentos('tbody-debitos', debitos, 'text-rose-700');
+        updateDeltaPill('delta-pill-entradas', totalCreditos, prevEntradas, true);
+        updateDeltaPill('delta-pill-saidas', totalDebitos, prevSaidas, false);
+
+        const saldoEl = document.getElementById('kpi-saldo-conta');
+        saldoEl.textContent = fmtNum(currentSaldoConta);
+        saldoEl.style.color = currentSaldoConta < 0 ? '#ff2100' : '#00b050';
+        const patSaldoEl = document.getElementById('patrimonio-saldo-conta');
+        if (patSaldoEl) patSaldoEl.textContent = brl(currentSaldoConta);
+        const kpiInvEl = document.getElementById('kpi-investimentos');
+        if (kpiInvEl) kpiInvEl.textContent = brl(totalInvest);
+        document.getElementById('badge-investimentos').textContent = brl(totalInvest);
+        document.getElementById('kpi-patrimonio').textContent = fmtNum(patrimonio);
+        const badgePatTotal = document.getElementById('badge-patrimonio-total');
+        if (badgePatTotal) badgePatTotal.textContent = `Total: ${brl(patrimonio)}`;
+
+        updateDeltaPill('kpi-variacao', patrimonio, prevPatrimonio, true);
+
+        currentLancamentosCache.creditos = creditos;
+        currentLancamentosCache.debitos = debitos;
+        renderLancamentos('tbody-creditos', creditos, 'text-entrada');
+        renderLancamentos('tbody-debitos', debitos, 'text-saida');
+        renderExtratoCronologico([...creditos, ...debitos]);
         renderInvestimentos(investimentos);
+        loadAnnualChart(ym.slice(0, 4));
       } catch (err) {
         console.error(err);
         showToast('Erro ao carregar dados: ' + err.message);
@@ -634,25 +1635,105 @@
         tbody.innerHTML = `<tr><td class="px-5 py-8 text-xs text-slate-400 text-center">Nenhum valor lançado neste mês.</td></tr>`;
         return;
       }
-      tbody.innerHTML = items.map(item => `
-        <tr class="hover:bg-slate-50 transition">
-          <td class="px-4 py-3">
-            <div class="font-semibold text-slate-800 text-sm">${escapeHtml(item.categoria)}</div>
-            ${item.descricao ? `<div class="text-xs text-slate-500">${escapeHtml(item.descricao)}</div>` : ''}
-          </td>
-          <td class="px-3 py-3 text-right font-bold tabular-nums text-sm whitespace-nowrap ${colorClass}">${brl(item.valor)}</td>
-          <td class="px-3 py-3 text-right whitespace-nowrap">
-            <div class="inline-flex items-center gap-1">
-              <button onclick="editLancamento('${item.id}', '${escapeHtml(item.categoria)}', '${item.tipo}', ${Number(item.valor)})"
+      tbody.innerHTML = items.map(item => {
+        const isSel = selectedLancamentos.has(item.id);
+        const rowBg = isSel ? 'bg-indigo-50/90' : 'hover:bg-slate-50';
+        const rightCell = selectionMode
+          ? `<div class="inline-flex items-center justify-center w-6 h-6 rounded-full border-2 transition ${isSel ? 'bg-slate-900 border-slate-900 text-white' : 'border-slate-300 bg-white'}">
+               ${isSel ? '<svg xmlns="http://www.w3.org/2000/svg" class="w-3.5 h-3.5" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="3" stroke-linecap="round" stroke-linejoin="round"><polyline points="20 6 9 17 4 12"/></svg>' : ''}
+             </div>`
+          : `<div class="inline-flex items-center gap-1">
+              <button onclick="editLancamento('${item.id}')"
                 title="Editar" aria-label="Editar"
                 class="p-1.5 rounded-lg text-slate-400 hover:text-indigo-600 hover:bg-indigo-50 transition cursor-pointer"><svg xmlns="http://www.w3.org/2000/svg" class="w-4 h-4" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M17 3a2.85 2.83 0 1 1 4 4L7.5 20.5 2 22l1.5-5.5Z"/><path d="m15 5 4 4"/></svg></button>
               <button onclick="deleteLancamento('${item.id}', '${item.tipo}', ${Number(item.valor)})"
                 title="Excluir" aria-label="Excluir"
                 class="p-1.5 rounded-lg text-slate-400 hover:text-rose-600 hover:bg-rose-50 transition cursor-pointer"><svg xmlns="http://www.w3.org/2000/svg" class="w-4 h-4" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M3 6h18"/><path d="M19 6v14c0 1-1 2-2 2H7c-1 0-2-1-2-2V6"/><path d="M8 6V4c0-1 1-2 2-2h4c1 0 2 1 2 2v2"/><line x1="10" x2="10" y1="11" y2="17"/><line x1="14" x2="14" y1="11" y2="17"/></svg></button>
+            </div>`;
+        return `
+        <tr class="lanc-row ${rowBg} transition cursor-pointer"
+            data-lanc-id="${item.id}"
+            data-lanc-tipo="${item.tipo}"
+            data-lanc-valor="${Number(item.valor)}">
+          <td class="px-4 py-3">
+            <div class="flex items-center gap-2.5">
+              <span class="text-slate-400">${getCategoryIcon(item.categoria)}</span>
+              <div class="min-w-0">
+                <div class="font-semibold text-slate-800 text-sm truncate">${escapeHtml(item.categoria)}</div>
+                ${item.descricao ? `<div class="text-xs text-slate-500 truncate">${escapeHtml(item.descricao)}</div>` : ''}
+              </div>
             </div>
           </td>
-        </tr>
-      `).join('');
+          <td class="px-3 py-3 text-right font-bold tabular-nums text-sm whitespace-nowrap ${colorClass}">${brl(item.valor)}</td>
+          <td class="px-3 py-3 text-right whitespace-nowrap">
+            ${rightCell}
+          </td>
+        </tr>`;
+      }).join('');
+    }
+
+    function renderExtratoCronologico(items) {
+      const tbody = document.getElementById('tbody-extrato');
+      const badge = document.getElementById('badge-extrato');
+      if (!tbody) return;
+
+      const sorted = [...items].sort((a, b) => {
+        const da = (a.data_lancamento || '') + 'T' + (a.created_at || '');
+        const db = (b.data_lancamento || '') + 'T' + (b.created_at || '');
+        return da.localeCompare(db);
+      });
+
+      if (badge) {
+        badge.textContent = `${sorted.length} movimentação(ões) em ordem cronológica`;
+      }
+
+      if (!sorted.length) {
+        tbody.innerHTML = `<tr><td class="px-5 py-8 text-xs text-slate-400 text-center">Nenhuma movimentação lançada neste mês.</td></tr>`;
+        return;
+      }
+
+      tbody.innerHTML = sorted.map(item => {
+        const isSel = selectedLancamentos.has(item.id);
+        const rowBg = isSel ? 'bg-indigo-50/90' : 'hover:bg-slate-50';
+        const isCred = item.tipo === 'credito';
+        const colorClass = isCred ? 'text-entrada' : 'text-saida';
+        const sign = isCred ? '+' : '-';
+        const dataFmt = item.data_lancamento
+          ? item.data_lancamento.split('-').reverse().slice(0, 2).join('/')
+          : '--/--';
+        const rightCell = selectionMode
+          ? `<div class="inline-flex items-center justify-center w-6 h-6 rounded-full border-2 transition ${isSel ? 'bg-slate-900 border-slate-900 text-white' : 'border-slate-300 bg-white'}">
+               ${isSel ? '<svg xmlns="http://www.w3.org/2000/svg" class="w-3.5 h-3.5" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="3" stroke-linecap="round" stroke-linejoin="round"><polyline points="20 6 9 17 4 12"/></svg>' : ''}
+             </div>`
+          : `<div class="inline-flex items-center gap-1">
+              <button onclick="editLancamento('${item.id}')"
+                title="Editar" aria-label="Editar"
+                class="p-1.5 rounded-lg text-slate-400 hover:text-indigo-600 hover:bg-indigo-50 transition cursor-pointer"><svg xmlns="http://www.w3.org/2000/svg" class="w-4 h-4" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M17 3a2.85 2.83 0 1 1 4 4L7.5 20.5 2 22l1.5-5.5Z"/><path d="m15 5 4 4"/></svg></button>
+              <button onclick="deleteLancamento('${item.id}', '${item.tipo}', ${Number(item.valor)})"
+                title="Excluir" aria-label="Excluir"
+                class="p-1.5 rounded-lg text-slate-400 hover:text-rose-600 hover:bg-rose-50 transition cursor-pointer"><svg xmlns="http://www.w3.org/2000/svg" class="w-4 h-4" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M3 6h18"/><path d="M19 6v14c0 1-1 2-2 2H7c-1 0-2-1-2-2V6"/><path d="M8 6V4c0-1 1-2 2-2h4c1 0 2 1 2 2v2"/><line x1="10" x2="10" y1="11" y2="17"/><line x1="14" x2="14" y1="11" y2="17"/></svg></button>
+            </div>`;
+        return `
+        <tr class="lanc-row ${rowBg} transition cursor-pointer"
+            data-lanc-id="${item.id}"
+            data-lanc-tipo="${item.tipo}"
+            data-lanc-valor="${Number(item.valor)}">
+          <td class="pl-4 pr-2 py-3 whitespace-nowrap text-xs font-semibold text-slate-400 tabular-nums">${dataFmt}</td>
+          <td class="px-2 py-3">
+            <div class="flex items-center gap-2">
+              <span class="text-slate-400">${getCategoryIcon(item.categoria)}</span>
+              <div class="min-w-0">
+                <div class="font-semibold text-slate-800 text-sm truncate">${escapeHtml(item.categoria)}</div>
+                ${item.descricao ? `<div class="text-xs text-slate-500 truncate">${escapeHtml(item.descricao)}</div>` : ''}
+              </div>
+            </div>
+          </td>
+          <td class="px-3 py-3 text-right font-bold tabular-nums text-sm whitespace-nowrap ${colorClass}">${sign}${brl(item.valor)}</td>
+          <td class="px-3 py-3 text-right whitespace-nowrap">
+            ${rightCell}
+          </td>
+        </tr>`;
+      }).join('');
     }
 
     function renderInvestimentos(items) {
@@ -683,7 +1764,14 @@
     }
 
     // ==================== MODAIS ====================
+    let editingLancamento = null;
+
     window.openLancamentoModal = (tipo = 'debito') => {
+      editingLancamento = null;
+      document.getElementById('modal-lancamento-title').textContent = 'Novo Lançamento';
+      document.getElementById('btn-submit-lancamento').textContent = 'Salvar Lançamento';
+      document.getElementById('form-lancamento').reset();
+      document.getElementById('lanc-atualizar-saldo').checked = true;
       setLancamentoTipo(tipo);
       document.getElementById('nova-cat-box').classList.add('hidden');
       document.getElementById('modal-lancamento').classList.remove('hidden');
@@ -704,13 +1792,13 @@
       const btnDeb = document.getElementById('tipo-btn-debito');
       const btnCred = document.getElementById('tipo-btn-credito');
       if (tipo === 'debito') {
-        btnDeb.className = 'py-2 rounded-xl text-sm font-bold border transition cursor-pointer bg-rose-600 text-white border-rose-600';
-        btnCred.className = 'py-2 rounded-xl text-sm font-bold border transition cursor-pointer bg-white text-slate-600 border-slate-200 hover:bg-slate-50';
+        btnDeb.className = 'py-2 rounded-xl text-sm font-bold transition cursor-pointer inline-flex items-center justify-center gap-1.5 bg-saida';
+        btnCred.className = 'py-2 rounded-xl text-sm font-bold border transition cursor-pointer inline-flex items-center justify-center gap-1.5 bg-white text-slate-600 border-slate-200 hover:bg-slate-50';
       } else {
-        btnCred.className = 'py-2 rounded-xl text-sm font-bold border transition cursor-pointer bg-emerald-600 text-white border-emerald-600';
-        btnDeb.className = 'py-2 rounded-xl text-sm font-bold border transition cursor-pointer bg-white text-slate-600 border-slate-200 hover:bg-slate-50';
+        btnCred.className = 'py-2 rounded-xl text-sm font-bold transition cursor-pointer inline-flex items-center justify-center gap-1.5 bg-entrada';
+        btnDeb.className = 'py-2 rounded-xl text-sm font-bold border transition cursor-pointer inline-flex items-center justify-center gap-1.5 bg-white text-slate-600 border-slate-200 hover:bg-slate-50';
       }
-      document.getElementById('nova-cat-tipo-label').textContent = tipo === 'credito' ? 'Crédito' : 'Débito';
+      document.getElementById('nova-cat-tipo-label').textContent = tipo === 'credito' ? 'Entrada' : 'Saída';
       populateCategoriaSelect(tipo);
     };
 
@@ -729,10 +1817,44 @@
       const tipo = document.getElementById('lanc-tipo').value;
       const categoria = document.getElementById('lanc-categoria-select').value;
       const descricao = document.getElementById('lanc-descricao').value.trim();
-      const valor = parseFloat(document.getElementById('lanc-valor').value);
+      const valor = parseMaskedCurrency(document.getElementById('lanc-valor').value);
       const atualizarSaldo = document.getElementById('lanc-atualizar-saldo').checked;
 
       if (!categoria || isNaN(valor) || valor <= 0) return;
+
+      if (editingLancamento) {
+        const prev = editingLancamento;
+        await autoBackup(`Antes de: Editar ${prev.categoria}`);
+
+        const { error } = await supabaseClient
+          .from('lancamentos')
+          .update({ tipo, categoria, descricao, valor })
+          .eq('id', prev.id);
+
+        if (error) return showToast('Erro ao atualizar: ' + error.message);
+
+        if (atualizarSaldo) {
+          const oldImpact = prev.tipo === 'credito' ? Number(prev.valor) : -Number(prev.valor);
+          const newImpact = tipo === 'credito' ? valor : -valor;
+          const delta = newImpact - oldImpact;
+          if (delta !== 0) {
+            await supabaseClient
+              .from('meses')
+              .update({ saldo_conta: currentSaldoConta + delta })
+              .eq('ano_mes', currentMonth);
+          }
+        }
+
+        editingLancamento = null;
+        e.target.reset();
+        document.getElementById('lanc-atualizar-saldo').checked = true;
+        closeModal('modal-lancamento');
+        showToast('Lançamento atualizado!');
+        loadMonthData(currentMonth);
+        return;
+      }
+
+      await autoBackup(`Antes de: ${tipo === 'credito' ? 'Entrada' : 'Saída'} (${categoria})`);
 
       const { error } = await supabaseClient.from('lancamentos').insert({
         ano_mes: currentMonth,
@@ -756,26 +1878,34 @@
       loadMonthData(currentMonth);
     });
 
-    window.editLancamento = async (id, categoria, tipo, valorAtual) => {
-      const novo = prompt(`Novo valor para "${categoria}" (R$):`, valorAtual.toFixed(2));
-      if (novo === null) return;
-      const valor = parseFloat(novo.replace(',', '.'));
-      if (isNaN(valor) || valor < 0) return alert('Valor inválido.');
+    window.editLancamento = (id) => {
+      const todos = [...currentLancamentosCache.creditos, ...currentLancamentosCache.debitos];
+      const item = todos.find(l => String(l.id) === String(id));
+      if (!item) return showToast('Lançamento não encontrado.');
 
-      const { error } = await supabaseClient.from('lancamentos').update({ valor }).eq('id', id);
-      if (error) return showToast('Erro ao atualizar: ' + error.message);
+      editingLancamento = { ...item };
+      document.getElementById('modal-lancamento-title').textContent = 'Editar Lançamento';
+      document.getElementById('btn-submit-lancamento').textContent = 'Salvar Alterações';
+      document.getElementById('nova-cat-box').classList.add('hidden');
 
-      const diff = valor - valorAtual;
-      if (diff !== 0 && confirm('Ajustar a diferença no Saldo em Conta Corrente?')) {
-        const novoSaldo = tipo === 'credito' ? currentSaldoConta + diff : currentSaldoConta - diff;
-        await supabaseClient.from('meses').update({ saldo_conta: novoSaldo }).eq('ano_mes', currentMonth);
+      setLancamentoTipo(item.tipo);
+      // Garante que a categoria atual apareça selecionada (mesmo se for personalizada)
+      if (!categoriasCache[item.tipo].includes(item.categoria)) {
+        categoriasCache[item.tipo].push(item.categoria);
+        categoriasCache[item.tipo].sort((a, b) => a.localeCompare(b, 'pt-BR'));
       }
-      showToast('Lançamento atualizado!');
-      loadMonthData(currentMonth);
+      populateCategoriaSelect(item.tipo, item.categoria);
+      setMaskedCurrencyValue(document.getElementById('lanc-valor'), Number(item.valor));
+      document.getElementById('lanc-descricao').value = item.descricao || '';
+      document.getElementById('lanc-atualizar-saldo').checked = true;
+
+      document.getElementById('modal-lancamento').classList.remove('hidden');
+      setTimeout(() => document.getElementById('lanc-valor').focus(), 50);
     };
 
     window.deleteLancamento = async (id, tipo, valor) => {
       if (!confirm('Deseja excluir este lançamento?')) return;
+      await autoBackup('Antes de: Excluir lançamento');
       const { error } = await supabaseClient.from('lancamentos').delete().eq('id', id);
       if (error) return showToast('Erro ao excluir: ' + error.message);
 
@@ -787,25 +1917,31 @@
       loadMonthData(currentMonth);
     };
 
-    document.getElementById('btn-edit-saldo').addEventListener('click', async () => {
-      const novo = prompt('Novo Saldo em Conta Corrente (R$):', currentSaldoConta.toFixed(2));
-      if (novo === null) return;
-      const valor = parseFloat(novo.replace(',', '.'));
-      if (isNaN(valor)) return alert('Valor inválido.');
-
-      const { error } = await supabaseClient.from('meses').update({ saldo_conta: valor }).eq('ano_mes', currentMonth);
-      if (error) return showToast('Erro: ' + error.message);
-      showToast('Saldo atualizado!');
-      loadMonthData(currentMonth);
+    document.getElementById('btn-edit-saldo').addEventListener('click', (e) => {
+      e.stopPropagation();
+      openEditValorModal({
+        title: 'Saldo em Conta Corrente',
+        label: 'Novo saldo (R$)',
+        initialValue: currentSaldoConta,
+        allowNegative: true,
+        onSave: async (valor) => {
+          await autoBackup(`Antes de: Editar saldo (${currentMonth})`);
+          const { error } = await supabaseClient.from('meses').update({ saldo_conta: valor }).eq('ano_mes', currentMonth);
+          if (error) return showToast('Erro: ' + error.message);
+          showToast('Saldo atualizado!');
+          loadMonthData(currentMonth);
+        }
+      });
     });
 
     document.getElementById('form-investimento').addEventListener('submit', async (e) => {
       e.preventDefault();
       const nome = document.getElementById('inv-nome').value.trim();
       const classe = document.getElementById('inv-classe').value;
-      const valor = parseFloat(document.getElementById('inv-valor').value);
+      const valor = parseMaskedCurrency(document.getElementById('inv-valor').value);
       if (!nome || isNaN(valor) || valor <= 0) return;
 
+      await autoBackup(`Antes de: Novo investimento (${nome})`);
       const { error } = await supabaseClient.from('investimentos').insert({
         ano_mes: currentMonth,
         nome,
@@ -819,20 +1955,25 @@
       loadMonthData(currentMonth);
     });
 
-    window.editInvestimento = async (id, nome, valorAtual) => {
-      const novo = prompt(`Novo saldo para "${nome}" (R$):`, valorAtual.toFixed(2));
-      if (novo === null) return;
-      const valor = parseFloat(novo.replace(',', '.'));
-      if (isNaN(valor) || valor < 0) return alert('Valor inválido.');
-
-      const { error } = await supabaseClient.from('investimentos').update({ valor }).eq('id', id);
-      if (error) return showToast('Erro: ' + error.message);
-      showToast('Saldo atualizado!');
-      loadMonthData(currentMonth);
+    window.editInvestimento = (id, nome, valorAtual) => {
+      openEditValorModal({
+        title: `Editar ${nome}`,
+        label: 'Novo saldo (R$)',
+        initialValue: valorAtual,
+        allowNegative: false,
+        onSave: async (valor) => {
+          await autoBackup(`Antes de: Editar investimento (${nome})`);
+          const { error } = await supabaseClient.from('investimentos').update({ valor }).eq('id', id);
+          if (error) return showToast('Erro: ' + error.message);
+          showToast('Saldo atualizado!');
+          loadMonthData(currentMonth);
+        }
+      });
     };
 
     window.deleteInvestimento = async (id) => {
       if (!confirm('Remover este investimento deste mês?')) return;
+      await autoBackup('Antes de: Excluir investimento');
       const { error } = await supabaseClient.from('investimentos').delete().eq('id', id);
       if (error) return showToast('Erro: ' + error.message);
       showToast('Investimento removido.');
@@ -845,6 +1986,7 @@
       const validos = (data || []).filter(d => Number(d.valor) > 0);
       if (error || !validos.length) return showToast('Nenhum investimento encontrado no mês anterior.');
 
+      await autoBackup(`Antes de: Copiar investimentos para ${currentMonth}`);
       const rows = validos.map(d => ({ ano_mes: currentMonth, nome: d.nome, classe: d.classe, valor: d.valor }));
       const { error: insErr } = await supabaseClient.from('investimentos').insert(rows);
       if (insErr) return showToast('Erro ao copiar: ' + insErr.message);
@@ -852,54 +1994,1681 @@
       loadMonthData(currentMonth);
     });
 
-    // ==================== CARROSSEL ====================
-    const track = document.getElementById('carousel-track');
-    const pills = document.querySelectorAll('.carousel-pill');
+    // ==================== PAINÉIS EXPANSÍVEIS (CRÉDITOS / DÉBITOS / EXTRATO / PATRIMÔNIO) ====================
+    let activePanel = null;
 
-    function updateActivePill(index) {
-      pills.forEach((p, i) => {
-        if (i === index) {
-          p.className = 'carousel-pill px-3.5 py-1.5 rounded-full text-xs font-bold transition cursor-pointer bg-slate-900 text-white';
+    const panelRingClasses = {
+      creditos: ['ring-2', 'ring-blue-500', 'border-blue-300'],
+      debitos: ['ring-2', 'ring-rose-500', 'border-rose-300'],
+      extrato: ['ring-2', 'ring-slate-900', 'border-slate-400'],
+      patrimonio: ['ring-2', 'ring-indigo-400', 'border-indigo-400']
+    };
+
+    window.closeExpandedPanel = () => {
+      activePanel = null;
+      clearSelectionMode(false);
+      document.querySelectorAll('.expandable-panel').forEach(p => p.classList.add('hidden'));
+      Object.keys(panelRingClasses).forEach(key => {
+        const card = document.getElementById(`kpi-card-${key}`);
+        if (card) card.classList.remove(...panelRingClasses[key]);
+        const chev = document.querySelector(`[data-chevron="${key}"]`);
+        if (chev) chev.classList.remove('rotate-180');
+      });
+    };
+
+    window.togglePanel = (name) => {
+      if (activePanel === name) {
+        closeExpandedPanel();
+        return;
+      }
+      closeExpandedPanel();
+      activePanel = name;
+      const panel = document.getElementById(`panel-${name}`);
+      const card = document.getElementById(`kpi-card-${name}`);
+      const chev = document.querySelector(`[data-chevron="${name}"]`);
+      if (panel) {
+        panel.classList.remove('hidden');
+        panel.scrollIntoView({ behavior: 'smooth', block: 'nearest' });
+      }
+      if (card && panelRingClasses[name]) {
+        card.classList.add(...panelRingClasses[name]);
+      }
+      if (chev) chev.classList.add('rotate-180');
+    };
+
+    // Fecha painel ao pressionar ESC
+    document.addEventListener('keydown', (e) => {
+      if (e.key === 'Escape' && activePanel) closeExpandedPanel();
+    });
+
+    // ==================== NAVEGAÇÃO DE MESES (SWIPE + CALENDÁRIO QUADRADO) ====================
+    let pickerYear = Number(currentMonth.split('-')[0]);
+
+    function renderSquareMonthPicker() {
+      const yrLabel = document.getElementById('mp-year-label');
+      const grid = document.getElementById('mp-months-grid');
+      if (!yrLabel || !grid) return;
+      yrLabel.textContent = pickerYear;
+
+      const [curY, curM] = currentMonth.split('-').map(Number);
+      grid.innerHTML = MONTH_ABBR.map((abbr, idx) => {
+        const mNum = idx + 1;
+        const isSelected = (pickerYear === curY && mNum === curM);
+        const cls = isSelected
+          ? 'bg-slate-900 text-white font-bold'
+          : 'bg-slate-100 hover:bg-slate-200 text-slate-800 font-semibold';
+        return `
+          <button type="button" onclick="selectPickerMonth(${pickerYear}, ${mNum})"
+            class="rounded-xl text-sm uppercase tracking-wide flex items-center justify-center transition cursor-pointer ${cls}">
+            ${abbr}
+          </button>`;
+      }).join('');
+    }
+
+    window.selectPickerMonth = (year, monthNum) => {
+      const ym = `${year}-${String(monthNum).padStart(2, '0')}`;
+      closeModal('modal-month-picker');
+      loadMonthData(ym);
+    };
+
+    function openSquareMonthPicker() {
+      pickerYear = Number(currentMonth.split('-')[0]);
+      renderSquareMonthPicker();
+      document.getElementById('modal-month-picker').classList.remove('hidden');
+    }
+
+    document.getElementById('mp-prev-year').addEventListener('click', () => {
+      pickerYear--;
+      renderSquareMonthPicker();
+    });
+    document.getElementById('mp-next-year').addEventListener('click', () => {
+      pickerYear++;
+      renderSquareMonthPicker();
+    });
+    document.getElementById('mp-btn-today').addEventListener('click', () => {
+      closeModal('modal-month-picker');
+      loadMonthData(getCurrentYearMonth());
+    });
+    document.getElementById('modal-month-picker').addEventListener('click', (e) => {
+      if (e.target.id === 'modal-month-picker') closeModal('modal-month-picker');
+    });
+
+    // Helper de swipe horizontal reutilizável (com suporte a filtro de exclusão)
+    function attachHorizontalSwipe(el, onSwipeLeft, onSwipeRight, threshold = 42, shouldIgnore = null) {
+      if (!el) return () => false;
+      let startX = null;
+      let startY = null;
+      let swiped = false;
+
+      el.addEventListener('pointerdown', (e) => {
+        if (e.button !== 0 && e.pointerType === 'mouse') return;
+        if (shouldIgnore && shouldIgnore(e.target)) {
+          startX = null;
+          startY = null;
+          return;
+        }
+        startX = e.clientX;
+        startY = e.clientY;
+        swiped = false;
+      });
+
+      el.addEventListener('pointerup', (e) => {
+        if (startX === null) return;
+        const dx = e.clientX - startX;
+        const dy = e.clientY - startY;
+        startX = null;
+        startY = null;
+        if (Math.abs(dx) >= threshold && Math.abs(dx) > Math.abs(dy) * 1.25) {
+          swiped = true;
+          if (dx < 0) onSwipeLeft();
+          else onSwipeRight();
+          setTimeout(() => { swiped = false; }, 180);
+        }
+      });
+
+      el.addEventListener('pointercancel', () => { startX = null; startY = null; });
+      return () => swiped;
+    }
+
+    // Swipe global no app inteiro para alternar meses (exceto no carrossel de gráficos, barras de meta e campos de texto)
+    const appScreenEl = document.getElementById('app-screen');
+    const wasMonthSwiped = attachHorizontalSwipe(
+      appScreenEl,
+      () => loadMonthData(shiftMonth(currentMonth, 1)),
+      () => loadMonthData(shiftMonth(currentMonth, -1)),
+      48,
+      (target) => Boolean(
+        target.closest('#top-carousel-track') ||
+        target.closest('#track-entradas') ||
+        target.closest('#track-saidas') ||
+        target.closest('input, select, textarea')
+      )
+    );
+
+    // Evita que o gesto de arrastar acione cliques acidentais nos cards logo ao soltar
+    if (appScreenEl) {
+      appScreenEl.addEventListener('click', (e) => {
+        if (wasMonthSwiped && wasMonthSwiped()) {
+          e.stopPropagation();
+          e.preventDefault();
+        }
+      }, true);
+    }
+
+    document.getElementById('month-display').addEventListener('click', () => {
+      if (wasMonthSwiped && wasMonthSwiped()) return;
+      openSquareMonthPicker();
+    });
+
+    attachHorizontalSwipe(
+      document.getElementById('month-picker-card'),
+      () => { pickerYear++; renderSquareMonthPicker(); },
+      () => { pickerYear--; renderSquareMonthPicker(); }
+    );
+
+    document.getElementById('btn-prev-month').addEventListener('click', () => loadMonthData(shiftMonth(currentMonth, -1)));
+    document.getElementById('btn-next-month').addEventListener('click', () => loadMonthData(shiftMonth(currentMonth, 1)));
+    document.getElementById('btn-today').addEventListener('click', () => loadMonthData(getCurrentYearMonth()));
+
+    // ==================== BACKUP AUTOMÁTICO, DESFAZER/REFAZER E ROLL-BACK ====================
+    const undoStack = [];
+    const redoStack = [];
+    let isUndoRedoBusy = false;
+
+    function updateUndoRedoButtons() {
+      const btnUndo = document.getElementById('btn-undo');
+      const btnRedo = document.getElementById('btn-redo');
+      if (btnUndo) btnUndo.disabled = isUndoRedoBusy || undoStack.length === 0;
+      if (btnRedo) btnRedo.disabled = isUndoRedoBusy || redoStack.length === 0;
+    }
+
+    async function autoBackup(motivo, pushToUndo = true) {
+      if (!supabaseClient) return null;
+      try {
+        const { data, error } = await supabaseClient.rpc('criar_backup', { p_motivo: motivo });
+        if (error) throw error;
+        if (pushToUndo && data) {
+          undoStack.push(data);
+          if (undoStack.length > 20) undoStack.shift();
+          redoStack.length = 0;
+          updateUndoRedoButtons();
+        }
+        return data;
+      } catch (err) {
+        // Silencioso caso o SQL de backups ainda não tenha sido executado
+        console.warn('Auto-backup ignorado:', err?.message || err);
+        return null;
+      }
+    }
+
+    document.getElementById('btn-undo').addEventListener('click', async () => {
+      if (isUndoRedoBusy || !undoStack.length) return;
+      isUndoRedoBusy = true;
+      updateUndoRedoButtons();
+
+      const targetBackupId = undoStack.pop();
+      try {
+        // Salva o estado atual para permitir Refazer
+        const currentStateId = await autoBackup('Estado antes de desfazer', false);
+        const { error } = await supabaseClient.rpc('restaurar_backup', { p_backup_id: targetBackupId });
+        if (error) throw error;
+        if (currentStateId) redoStack.push(currentStateId);
+
+        showToast('Ação desfeita!');
+        await loadCategorias();
+        await loadMonthData(currentMonth);
+      } catch (err) {
+        undoStack.push(targetBackupId);
+        console.error(err);
+        showToast('Erro ao desfazer: ' + err.message);
+      } finally {
+        isUndoRedoBusy = false;
+        updateUndoRedoButtons();
+      }
+    });
+
+    document.getElementById('btn-redo').addEventListener('click', async () => {
+      if (isUndoRedoBusy || !redoStack.length) return;
+      isUndoRedoBusy = true;
+      updateUndoRedoButtons();
+
+      const targetBackupId = redoStack.pop();
+      try {
+        // Salva o estado atual para permitir Desfazer novamente
+        const currentStateId = await autoBackup('Estado antes de refazer', false);
+        const { error } = await supabaseClient.rpc('restaurar_backup', { p_backup_id: targetBackupId });
+        if (error) throw error;
+        if (currentStateId) undoStack.push(currentStateId);
+
+        showToast('Ação refeita!');
+        await loadCategorias();
+        await loadMonthData(currentMonth);
+      } catch (err) {
+        redoStack.push(targetBackupId);
+        console.error(err);
+        showToast('Erro ao refazer: ' + err.message);
+      } finally {
+        isUndoRedoBusy = false;
+        updateUndoRedoButtons();
+      }
+    });
+
+    document.getElementById('btn-open-backups').addEventListener('click', () => {
+      document.getElementById('modal-backups').classList.remove('hidden');
+      loadBackupsList();
+    });
+
+    document.getElementById('modal-backups').addEventListener('click', (e) => {
+      if (e.target.id === 'modal-backups') closeModal('modal-backups');
+    });
+
+    document.getElementById('btn-criar-backup-manual').addEventListener('click', async () => {
+      const btn = document.getElementById('btn-criar-backup-manual');
+      btn.disabled = true;
+      btn.textContent = 'Salvando...';
+      try {
+        const { error } = await supabaseClient.rpc('criar_backup', { p_motivo: 'Backup manual' });
+        if (error) throw error;
+        showToast('Backup criado com sucesso!');
+        await loadBackupsList();
+      } catch (err) {
+        showToast('Erro: rode o arquivo add_antiduplicidade_e_backup.sql no Supabase.');
+      } finally {
+        btn.disabled = false;
+        btn.textContent = '+ Backup agora';
+      }
+    });
+
+    async function loadBackupsList() {
+      const container = document.getElementById('lista-backups');
+      container.innerHTML = `<div class="p-8 text-xs text-slate-400 text-center">Carregando backups...</div>`;
+      try {
+        const { data, error } = await supabaseClient
+          .from('backups')
+          .select('id, motivo, resumo, created_at')
+          .order('created_at', { ascending: false })
+          .limit(30);
+
+        if (error) throw error;
+
+        if (!data || !data.length) {
+          container.innerHTML = `<div class="p-8 text-xs text-slate-400 text-center">Nenhum backup salvo ainda.<br/>Os backups serão gerados automaticamente a cada lançamento.</div>`;
+          return;
+        }
+
+        container.innerHTML = data.map(b => {
+          const dt = new Date(b.created_at).toLocaleString('pt-BR', {
+            day: '2-digit', month: '2-digit', year: 'numeric',
+            hour: '2-digit', minute: '2-digit'
+          });
+          return `
+            <div class="px-5 py-3.5 flex items-center justify-between gap-3 hover:bg-slate-50">
+              <div class="min-w-0">
+                <div class="text-sm font-semibold text-slate-800 truncate" title="${escapeHtml(b.motivo)}">${escapeHtml(b.motivo)}</div>
+                <div class="text-xs text-slate-500 mt-0.5 tabular-nums">${dt}${b.resumo ? ' &middot; ' + escapeHtml(b.resumo) : ''}</div>
+              </div>
+              <div class="flex items-center gap-1.5 shrink-0">
+                <button onclick="downloadBackupJSON('${b.id}', '${dt}')" title="Baixar JSON" aria-label="Baixar JSON"
+                  class="p-1.5 rounded-lg text-slate-400 hover:text-slate-800 hover:bg-slate-100 transition cursor-pointer">
+                  <svg xmlns="http://www.w3.org/2000/svg" class="w-4 h-4" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M21 15v4a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2v-4"/><polyline points="7 10 12 15 17 10"/><line x1="12" x2="12" y1="15" y2="3"/></svg>
+                </button>
+                <button onclick="restaurarBackup('${b.id}', '${dt}')"
+                  class="px-3 py-1.5 rounded-lg bg-amber-50 border border-amber-200 hover:bg-amber-100 text-amber-900 text-xs font-bold transition cursor-pointer">
+                  Restaurar
+                </button>
+              </div>
+            </div>
+          `;
+        }).join('');
+      } catch (err) {
+        container.innerHTML = `<div class="p-6 text-xs text-amber-800 bg-amber-50 m-4 rounded-xl border border-amber-200">
+          Tabela de backups ainda não configurada. Execute o arquivo <strong>add_antiduplicidade_e_backup.sql</strong> no SQL Editor do Supabase.
+        </div>`;
+      }
+    }
+
+    window.restaurarBackup = async (id, dtLabel) => {
+      if (!confirm(`Restaurar o banco de dados para o estado de ${dtLabel}?\n\nUm backup de segurança do estado atual será salvo automaticamente antes.`)) return;
+      try {
+        const { error } = await supabaseClient.rpc('restaurar_backup', { p_backup_id: id });
+        if (error) throw error;
+        closeModal('modal-backups');
+        showToast(`Banco restaurado para ${dtLabel}!`);
+        await loadCategorias();
+        await loadMonthData(currentMonth);
+      } catch (err) {
+        console.error(err);
+        showToast('Erro ao restaurar backup: ' + err.message);
+      }
+    };
+
+    window.downloadBackupJSON = async (id, dtLabel) => {
+      try {
+        const { data, error } = await supabaseClient.from('backups').select('motivo, created_at, dados').eq('id', id).single();
+        if (error) throw error;
+        const blob = new Blob([JSON.stringify(data, null, 2)], { type: 'application/json' });
+        const url = URL.createObjectURL(blob);
+        const a = document.createElement('a');
+        a.href = url;
+        a.download = `backup_financas_${dtLabel.replace(/[^\d]/g, '_')}.json`;
+        a.click();
+        URL.revokeObjectURL(url);
+      } catch (err) {
+        showToast('Erro ao baixar backup: ' + err.message);
+      }
+    };
+
+    // ==================== IMPORTAÇÃO DE EXTRATO (OFX / CSV) COM ANTI-DUPLICIDADE ====================
+    let importedItems = [];
+    let importedLedgerBal = null;
+
+    document.getElementById('btn-open-import').addEventListener('click', () => {
+      importedItems = [];
+      importedLedgerBal = null;
+      document.getElementById('import-file-input').value = '';
+      document.getElementById('import-file-label').textContent = 'Toque para selecionar o arquivo .OFX ou .CSV';
+      document.getElementById('import-preview-area').classList.add('hidden');
+      document.getElementById('import-dup-banner').classList.add('hidden');
+      document.getElementById('btn-confirm-import').disabled = true;
+      document.getElementById('modal-import').classList.remove('hidden');
+    });
+
+    document.getElementById('modal-import').addEventListener('click', (e) => {
+      if (e.target.id === 'modal-import') closeModal('modal-import');
+    });
+
+    function buildSignature(prefix, dataISO, tipo, valor, desc, seq) {
+      const normDesc = (desc || '').toUpperCase().normalize('NFD').replace(/[\u0300-\u036f]/g, '').replace(/\s+/g, ' ').trim().slice(0, 80);
+      return `${prefix}:${dataISO}|${tipo}|${Number(valor).toFixed(2)}|${normDesc}|#${seq}`;
+    }
+
+    function shouldIgnoreImportItem(desc) {
+      if (!desc) return true;
+      const d = String(desc).toUpperCase().normalize('NFD').replace(/[\u0300-\u036f]/g, '').replace(/\s+/g, ' ').trim();
+      // Ignora linhas de saldo (ex: "Saldo", "S A L D O", "Saldo Anterior", "Saldo do dia", etc.)
+      if (/^S\s*A\s*L\s*D\s*O(\b|$)/.test(d) || /\bSALDO\s*(ANTERIOR|ATUAL|DO DIA|FINAL|DISPONIVEL|BLOQUEADO|EM CONTA)/.test(d)) {
+        return true;
+      }
+      // Ignora lançamentos de rendimentos (ex: "Rendimento", "Rend. Pago", "BB Rende Fácil", etc.)
+      if (/\bREND(IMENTO|IMENTOS|E\s*FACIL|\.\s*PAGO|\s+PAGO)?\b/.test(d) || /\bREMUNERACAO\b/.test(d)) {
+        return true;
+      }
+      return false;
+    }
+
+    function guessCategoria(desc, tipo) {
+      const d = (desc || '').toUpperCase().normalize('NFD').replace(/[\u0300-\u036f]/g, '');
+      if (tipo === 'credito') {
+        if (/SALAR|VENCIM|FOLHA|PROVENT/.test(d)) return 'Salário';
+        if (/ASABB/.test(d)) return 'ASABB';
+        if (/CRECHE/.test(d)) return 'Auxílio-creche';
+        if (/PLR|PARTICIP/.test(d)) return 'PLR';
+        if (/13|DECIMO/.test(d)) return 'Décimo-terceiro';
+        if (/REND|JUROS|DIVIDEND/.test(d)) return 'Rendimentos';
+        if (/REEMB|ESTORN/.test(d)) return 'Reembolso';
+        return 'Outros';
+      } else {
+        if (/POSTO|COMBUST|SHELL|IPIRANGA|PETROBRAS|AUTO POSTO|GASOL/.test(d)) return 'Combustível';
+        if (/FARMAC|DROG|PAGUE MENOS|RAIA|PANVEL|SAUDE/.test(d)) return 'Farmácia';
+        if (/SUPERM|MERCAD|ATACAD|CARREFOUR|ASSAI|HORTIFRUTI|PADARIA/.test(d)) return 'Mercado';
+        if (/ENERG|LUZ|EQUATORIAL|CELESC|ELETRIC/.test(d)) return 'Luz';
+        if (/ALUGUEL|IMOB|CONDOM/.test(d)) return 'Aluguel';
+        if (/OUROCARD|CARTAO|FATURA|VISA|ELO|MASTERCARD/.test(d)) return 'Cartões';
+        if (/ESCOLA|COLEGIO|MENSALID/.test(d)) return 'Educação';
+        if (/CASSI/.test(d)) return 'Aporte extra CASSI';
+        if (/SEGURO/.test(d)) return 'Seguro do carro';
+        if (/IRPF|RECEITA FEDERAL|DARF/.test(d)) return 'IRPF';
+        if (/OAB/.test(d)) return 'OAB';
+        if (/IPVA|DETRAN/.test(d)) return 'IPVA';
+        if (/IPTU|PREFEIT/.test(d)) return 'IPTU';
+        if (/IFOOD|RESTAUR|LANCH|BURGER|PIZZA|CAFE/.test(d)) return 'Restaurantes';
+        if (/NETFLIX|SPOTIFY|AMAZON PRIME|HBO|DISNEY|APPLE|GOOGLE/.test(d)) return 'Assinaturas';
+        return 'Outros';
+      }
+    }
+
+    function parseOFX(text) {
+      const items = [];
+      let ledgerBal = null;
+      const seenCounts = {};
+
+      const balMatch = text.match(/<LEDGERBAL>[\s\S]*?<BALAMT>([^<\r\n]+)/i);
+      if (balMatch) {
+        const b = parseFloat(balMatch[1].trim().replace(',', '.'));
+        if (!isNaN(b)) ledgerBal = b;
+      }
+
+      const blocks = text.match(/<STMTTRN>[\s\S]*?<\/STMTTRN>/gi) || [];
+      blocks.forEach((block, idx) => {
+        const getTag = (tag) => {
+          const m = block.match(new RegExp(`<${tag}>([^<\\r\\n]+)`, 'i'));
+          return m ? m[1].trim() : '';
+        };
+        const rawAmt = getTag('TRNAMT').replace(',', '.');
+        const amount = parseFloat(rawAmt);
+        if (isNaN(amount) || amount === 0) return;
+
+        const rawDate = getTag('DTPOSTED').replace(/\D/g, '');
+        let dataISO = `${currentMonth}-01`;
+        let anoMes = currentMonth;
+        if (rawDate.length >= 8) {
+          const y = rawDate.slice(0, 4);
+          const m = rawDate.slice(4, 6);
+          const d = rawDate.slice(6, 8);
+          dataISO = `${y}-${m}-${d}`;
+          anoMes = `${y}-${m}`;
+        }
+
+        const memo = getTag('MEMO') || getTag('NAME') || 'Lançamento bancário';
+        if (shouldIgnoreImportItem(memo)) return;
+
+        const tipo = amount > 0 ? 'credito' : 'debito';
+        const valor = Math.abs(amount);
+        const fitid = getTag('FITID');
+
+        let origem_id;
+        if (fitid) {
+          origem_id = `OFX:${fitid}`;
         } else {
-          p.className = 'carousel-pill px-3.5 py-1.5 rounded-full text-xs font-bold transition cursor-pointer bg-white border border-slate-200 text-slate-600 hover:bg-slate-100';
+          const baseKey = `${dataISO}|${tipo}|${valor.toFixed(2)}|${memo}`;
+          seenCounts[baseKey] = (seenCounts[baseKey] || 0) + 1;
+          origem_id = buildSignature('OFX', dataISO, tipo, valor, memo, seenCounts[baseKey]);
+        }
+
+        items.push({
+          idx,
+          selected: true,
+          isDuplicate: false,
+          origem_id,
+          ano_mes: anoMes,
+          data_lancamento: dataISO,
+          tipo,
+          descricao: memo,
+          categoria: guessCategoria(memo, tipo),
+          valor
+        });
+      });
+
+      return { items, ledgerBal };
+    }
+
+    function parseBRNumber(str) {
+      if (!str) return NaN;
+      let s = String(str).replace(/["'\sR$]/g, '');
+      if (s.includes(',') && s.includes('.')) {
+        s = s.replace(/\./g, '').replace(',', '.');
+      } else if (s.includes(',')) {
+        s = s.replace(',', '.');
+      }
+      return parseFloat(s);
+    }
+
+    function parseCSV(text) {
+      const lines = text.split(/\r?\n/).map(l => l.trim()).filter(Boolean);
+      if (lines.length < 2) return { items: [], ledgerBal: null };
+
+      const sep = (lines[0].split(';').length >= lines[0].split(',').length) ? ';' : ',';
+      const splitLine = (line) => line.split(sep).map(c => c.replace(/^"|"$/g, '').trim());
+
+      const headers = splitLine(lines[0]).map(h => h.toLowerCase().normalize('NFD').replace(/[\u0300-\u036f]/g, ''));
+      const idxData = headers.findIndex(h => h.includes('data'));
+      const idxDesc = headers.findIndex(h => h.includes('hist') || h.includes('desc') || h.includes('lancamento') || h.includes('memo'));
+      const idxValor = headers.findIndex(h => h.includes('valor') || h.includes('amount'));
+      const idxTipo = headers.findIndex(h => h.includes('tipo') || h === 'd/c' || h === 'c/d');
+
+      const items = [];
+      const seenCounts = {};
+
+      for (let i = 1; i < lines.length; i++) {
+        const cols = splitLine(lines[i]);
+        if (cols.length < 2) continue;
+
+        const rawDesc = idxDesc >= 0 ? cols[idxDesc] : (cols[1] || '');
+        if (shouldIgnoreImportItem(rawDesc)) continue;
+
+        const rawVal = idxValor >= 0 ? cols[idxValor] : cols[cols.length - 1];
+        let num = parseBRNumber(rawVal);
+        if (isNaN(num) || num === 0) continue;
+
+        let tipo = num > 0 ? 'credito' : 'debito';
+        if (idxTipo >= 0 && cols[idxTipo]) {
+          const t = cols[idxTipo].toUpperCase();
+          if (t.startsWith('D') || t.includes('SAID')) tipo = 'debito';
+          else if (t.startsWith('C') || t.includes('ENTR')) tipo = 'credito';
+        }
+
+        let dataISO = `${currentMonth}-01`;
+        let anoMes = currentMonth;
+        const rawDate = idxData >= 0 ? cols[idxData] : cols[0];
+        const mBR = (rawDate || '').match(/(\d{2})\/(\d{2})\/(\d{4})/);
+        const mISO = (rawDate || '').match(/(\d{4})-(\d{2})-(\d{2})/);
+        if (mBR) {
+          dataISO = `${mBR[3]}-${mBR[2]}-${mBR[1]}`;
+          anoMes = `${mBR[3]}-${mBR[2]}`;
+        } else if (mISO) {
+          dataISO = `${mISO[1]}-${mISO[2]}-${mISO[3]}`;
+          anoMes = `${mISO[1]}-${mISO[2]}`;
+        }
+
+        const valor = Math.abs(num);
+        const baseKey = `${dataISO}|${tipo}|${valor.toFixed(2)}|${rawDesc}`;
+        seenCounts[baseKey] = (seenCounts[baseKey] || 0) + 1;
+        const origem_id = buildSignature('CSV', dataISO, tipo, valor, rawDesc, seenCounts[baseKey]);
+
+        items.push({
+          idx: i,
+          selected: true,
+          isDuplicate: false,
+          origem_id,
+          ano_mes: anoMes,
+          data_lancamento: dataISO,
+          tipo,
+          descricao: rawDesc,
+          categoria: guessCategoria(rawDesc, tipo),
+          valor
+        });
+      }
+      return { items, ledgerBal: null };
+    }
+
+    async function markExistingDuplicates(items) {
+      const ids = items.map(i => i.origem_id).filter(Boolean);
+      if (!ids.length) return 0;
+
+      const existingSet = new Set();
+      try {
+        // Consulta em blocos de 100 para não exceder limite de URL
+        for (let start = 0; start < ids.length; start += 100) {
+          const chunk = ids.slice(start, start + 100);
+          const { data, error } = await supabaseClient
+            .from('lancamentos')
+            .select('origem_id')
+            .in('origem_id', chunk);
+          if (error) throw error;
+          (data || []).forEach(r => existingSet.add(r.origem_id));
+        }
+      } catch (err) {
+        // Caso a coluna origem_id ainda não tenha sido criada no banco
+        console.warn('Verificação de duplicidade indisponível:', err?.message || err);
+        return 0;
+      }
+
+      let dupCount = 0;
+      items.forEach(item => {
+        if (existingSet.has(item.origem_id)) {
+          item.isDuplicate = true;
+          item.selected = false;
+          dupCount++;
+        }
+      });
+      return dupCount;
+    }
+
+    document.getElementById('import-file-input').addEventListener('change', async (e) => {
+      const file = e.target.files[0];
+      if (!file) return;
+      document.getElementById('import-file-label').textContent = file.name;
+
+      const buf = await file.arrayBuffer();
+      let text = new TextDecoder('utf-8').decode(buf);
+      if (text.includes('\uFFFD')) {
+        text = new TextDecoder('iso-8859-1').decode(buf);
+      }
+
+      const isOFX = file.name.toLowerCase().endsWith('.ofx') || text.includes('<OFX>') || text.includes('<STMTTRN>');
+      const parsed = isOFX ? parseOFX(text) : parseCSV(text);
+
+      importedItems = parsed.items;
+      importedLedgerBal = parsed.ledgerBal;
+
+      if (!importedItems.length) {
+        showToast('Nenhum lançamento encontrado neste arquivo.');
+        document.getElementById('import-preview-area').classList.add('hidden');
+        document.getElementById('btn-confirm-import').disabled = true;
+        return;
+      }
+
+      const dupCount = await markExistingDuplicates(importedItems);
+      const dupBanner = document.getElementById('import-dup-banner');
+      if (dupCount > 0) {
+        dupBanner.textContent = `${dupCount} lançamento(s) já importado(s) anteriormente foram detectados e desmarcados automaticamente.`;
+        dupBanner.classList.remove('hidden');
+      } else {
+        dupBanner.classList.add('hidden');
+      }
+
+      const ledgerEl = document.getElementById('import-ledger-info');
+      const saldoLbl = document.getElementById('import-saldo-label');
+      if (importedLedgerBal !== null) {
+        ledgerEl.textContent = `Saldo final detectado no OFX: ${brl(importedLedgerBal)}`;
+        ledgerEl.classList.remove('hidden');
+        saldoLbl.textContent = `Definir Saldo em Conta Corrente do mês para ${brl(importedLedgerBal)}`;
+      } else {
+        ledgerEl.classList.add('hidden');
+        saldoLbl.textContent = 'Somar/subtrair automaticamente do Saldo em Conta Corrente';
+      }
+
+      document.getElementById('import-select-all').checked = importedItems.some(i => i.selected);
+      renderImportPreview();
+      document.getElementById('import-preview-area').classList.remove('hidden');
+    });
+
+    function renderImportPreview() {
+      const tbody = document.getElementById('import-tbody');
+      tbody.innerHTML = importedItems.map((item, i) => {
+        const cats = categoriasCache[item.tipo] || ['Outros'];
+        const options = cats.map(c => `<option value="${escapeHtml(c)}" ${c === item.categoria ? 'selected' : ''}>${escapeHtml(c)}</option>`).join('');
+        const color = item.tipo === 'credito' ? 'text-entrada' : 'text-saida';
+        const sign = item.tipo === 'credito' ? '+' : '-';
+        const dataFmt = item.data_lancamento.split('-').reverse().slice(0, 2).join('/');
+        const rowBg = item.isDuplicate ? 'bg-amber-50/50 opacity-70' : 'hover:bg-slate-50';
+        const dupBadge = item.isDuplicate
+          ? `<span class="inline-block ml-1 px-1.5 py-0.5 rounded bg-amber-100 text-amber-800 text-[10px] font-bold">Já importado</span>`
+          : '';
+        return `
+          <tr class="${rowBg}">
+            <td class="px-3 py-2">
+              <input type="checkbox" ${item.selected ? 'checked' : ''} ${item.isDuplicate ? 'disabled' : ''} onchange="toggleImportRow(${i}, this.checked)" class="rounded border-slate-300" />
+            </td>
+            <td class="px-2 py-2 whitespace-nowrap text-slate-500 tabular-nums">${dataFmt}</td>
+            <td class="px-2 py-2 max-w-[190px] font-medium text-slate-800">
+              <div class="truncate" title="${escapeHtml(item.descricao)}">${escapeHtml(item.descricao)}</div>
+              ${dupBadge}
+            </td>
+            <td class="px-2 py-2">
+              <select ${item.isDuplicate ? 'disabled' : ''} onchange="changeImportCat(${i}, this.value)" class="px-2 py-1 rounded-lg border border-slate-200 bg-white text-xs disabled:opacity-60">
+                ${options}
+              </select>
+            </td>
+            <td class="px-3 py-2 text-right font-bold tabular-nums whitespace-nowrap ${color}">${sign}${brl(item.valor)}</td>
+          </tr>
+        `;
+      }).join('');
+      updateImportSummary();
+    }
+
+    window.toggleImportRow = (i, checked) => {
+      if (importedItems[i].isDuplicate) return;
+      importedItems[i].selected = checked;
+      updateImportSummary();
+    };
+
+    window.changeImportCat = (i, val) => {
+      importedItems[i].categoria = val;
+    };
+
+    document.getElementById('import-select-all').addEventListener('change', (e) => {
+      const checked = e.target.checked;
+      importedItems.forEach(item => {
+        if (!item.isDuplicate) item.selected = checked;
+      });
+      renderImportPreview();
+    });
+
+    function updateImportSummary() {
+      const sel = importedItems.filter(i => i.selected && !i.isDuplicate);
+      const cred = sel.filter(i => i.tipo === 'credito').reduce((s, x) => s + x.valor, 0);
+      const deb = sel.filter(i => i.tipo === 'debito').reduce((s, x) => s + x.valor, 0);
+      document.getElementById('import-count').textContent = sel.length;
+      document.getElementById('import-summary').innerHTML =
+        `<span class="text-entrada">+${brl(cred)}</span> &nbsp;&nbsp; <span class="text-saida">-${brl(deb)}</span>`;
+      document.getElementById('btn-confirm-import').disabled = sel.length === 0;
+    }
+
+    document.getElementById('btn-confirm-import').addEventListener('click', async () => {
+      const selected = importedItems.filter(i => i.selected && !i.isDuplicate);
+      if (!selected.length) return;
+
+      const btn = document.getElementById('btn-confirm-import');
+      btn.disabled = true;
+      btn.textContent = 'Importando...';
+
+      try {
+        await autoBackup(`Antes de: Importar extrato (${selected.length} itens)`);
+
+        const uniqueMonths = [...new Set(selected.map(i => i.ano_mes))];
+        for (const ym of uniqueMonths) {
+          await ensureMonthExists(ym);
+        }
+
+        const rows = selected.map(i => ({
+          ano_mes: i.ano_mes,
+          tipo: i.tipo,
+          categoria: i.categoria,
+          descricao: i.descricao,
+          valor: i.valor,
+          data_lancamento: i.data_lancamento,
+          origem_id: i.origem_id
+        }));
+
+        // Upsert com ignoreDuplicates garante proteção no banco contra duplicidade
+        let { error } = await supabaseClient
+          .from('lancamentos')
+          .upsert(rows, { onConflict: 'origem_id', ignoreDuplicates: true });
+
+        // Fallback se o usuário ainda não rodou o SQL da coluna origem_id
+        if (error && /origem_id/i.test(error.message)) {
+          const fallbackRows = rows.map(({ origem_id, ...rest }) => rest);
+          const res = await supabaseClient.from('lancamentos').insert(fallbackRows);
+          error = res.error;
+        }
+        if (error) throw error;
+
+        if (document.getElementById('import-atualizar-saldo').checked) {
+          const targetMonth = uniqueMonths[uniqueMonths.length - 1];
+          if (importedLedgerBal !== null) {
+            await supabaseClient.from('meses').update({ saldo_conta: importedLedgerBal }).eq('ano_mes', targetMonth);
+          } else {
+            const net = selected
+              .filter(i => i.ano_mes === currentMonth)
+              .reduce((acc, i) => acc + (i.tipo === 'credito' ? i.valor : -i.valor), 0);
+            if (net !== 0) {
+              await supabaseClient.from('meses').update({ saldo_conta: currentSaldoConta + net }).eq('ano_mes', currentMonth);
+            }
+          }
+        }
+
+        closeModal('modal-import');
+        showToast(`${rows.length} lançamento(s) importado(s)!`);
+        loadMonthData(uniqueMonths[uniqueMonths.length - 1]);
+      } catch (err) {
+        console.error(err);
+        showToast('Erro ao importar: ' + err.message);
+      } finally {
+        btn.disabled = false;
+        btn.textContent = 'Importar Selecionados';
+      }
+    });
+
+    // ==================== MÚLTIPLA SELEÇÃO POR LONG-PRESS ====================
+    let selectionMode = false;
+    const selectedLancamentos = new Map();
+    const currentLancamentosCache = { creditos: [], debitos: [] };
+    let longPressTimer = null;
+    let longPressStart = { x: 0, y: 0 };
+    let justLongPressed = false;
+
+    function rerenderLancamentoTables() {
+      renderLancamentos('tbody-creditos', currentLancamentosCache.creditos, 'text-entrada');
+      renderLancamentos('tbody-debitos', currentLancamentosCache.debitos, 'text-saida');
+      renderExtratoCronologico([...currentLancamentosCache.creditos, ...currentLancamentosCache.debitos]);
+    }
+
+    function updateBulkActionBar() {
+      const bar = document.getElementById('bulk-action-bar');
+      const count = selectedLancamentos.size;
+      if (selectionMode && count > 0) {
+        document.getElementById('bulk-count-label').textContent =
+          count === 1 ? '1 selecionado' : `${count} selecionados`;
+        bar.classList.remove('hidden');
+      } else {
+        bar.classList.add('hidden');
+      }
+    }
+
+    function clearSelectionMode(shouldRerender = true) {
+      selectionMode = false;
+      selectedLancamentos.clear();
+      updateBulkActionBar();
+      if (shouldRerender) rerenderLancamentoTables();
+    }
+
+    function toggleLancamentoSelection(row) {
+      const id = row.dataset.lancId;
+      const tipo = row.dataset.lancTipo;
+      const valor = parseFloat(row.dataset.lancValor);
+      if (!id) return;
+
+      if (selectedLancamentos.has(id)) {
+        selectedLancamentos.delete(id);
+        if (selectedLancamentos.size === 0) {
+          selectionMode = false;
+        }
+      } else {
+        selectedLancamentos.set(id, { id, tipo, valor });
+        selectionMode = true;
+      }
+      updateBulkActionBar();
+      rerenderLancamentoTables();
+    }
+
+    function attachLongPressHandlers(tbodyId) {
+      const tbody = document.getElementById(tbodyId);
+      if (!tbody) return;
+
+      const cancelTimer = () => {
+        if (longPressTimer) {
+          clearTimeout(longPressTimer);
+          longPressTimer = null;
+        }
+      };
+
+      tbody.addEventListener('pointerdown', (e) => {
+        if (e.button !== 0 && e.pointerType === 'mouse') return;
+        const row = e.target.closest('tr.lanc-row');
+        if (!row) return;
+        if (!selectionMode && e.target.closest('button')) return;
+
+        longPressStart = { x: e.clientX, y: e.clientY };
+        cancelTimer();
+        longPressTimer = setTimeout(() => {
+          longPressTimer = null;
+          justLongPressed = true;
+          if (navigator.vibrate) navigator.vibrate(35);
+          if (!selectionMode) {
+            selectionMode = true;
+            selectedLancamentos.set(row.dataset.lancId, {
+              id: row.dataset.lancId,
+              tipo: row.dataset.lancTipo,
+              valor: parseFloat(row.dataset.lancValor)
+            });
+            updateBulkActionBar();
+            rerenderLancamentoTables();
+          } else {
+            toggleLancamentoSelection(row);
+          }
+          setTimeout(() => { justLongPressed = false; }, 250);
+        }, 450);
+      });
+
+      tbody.addEventListener('pointermove', (e) => {
+        if (!longPressTimer) return;
+        const dx = Math.abs(e.clientX - longPressStart.x);
+        const dy = Math.abs(e.clientY - longPressStart.y);
+        if (dx > 10 || dy > 10) cancelTimer();
+      });
+
+      ['pointerup', 'pointercancel', 'pointerleave'].forEach(evt => {
+        tbody.addEventListener(evt, cancelTimer);
+      });
+
+      tbody.addEventListener('contextmenu', (e) => {
+        if (e.target.closest('tr.lanc-row')) e.preventDefault();
+      });
+
+      tbody.addEventListener('click', (e) => {
+        const row = e.target.closest('tr.lanc-row');
+        if (!row) return;
+        if (justLongPressed) {
+          justLongPressed = false;
+          e.preventDefault();
+          return;
+        }
+        if (selectionMode) {
+          e.preventDefault();
+          toggleLancamentoSelection(row);
         }
       });
     }
 
-    function scrollToCard(index) {
-      const cards = track.querySelectorAll('.carousel-card');
-      if (!cards[index]) return;
-      cards[index].scrollIntoView({ behavior: 'smooth', inline: 'start', block: 'nearest' });
-      updateActivePill(index);
+    attachLongPressHandlers('tbody-creditos');
+    attachLongPressHandlers('tbody-debitos');
+    attachLongPressHandlers('tbody-extrato');
+
+    document.getElementById('btn-cancel-selection').addEventListener('click', () => clearSelectionMode(true));
+
+    document.getElementById('btn-bulk-delete').addEventListener('click', async () => {
+      const items = Array.from(selectedLancamentos.values());
+      if (!items.length) return;
+
+      if (!confirm(`Deseja excluir os ${items.length} lançamento(s) selecionado(s)?`)) return;
+
+      const btn = document.getElementById('btn-bulk-delete');
+      btn.disabled = true;
+
+      try {
+        await autoBackup(`Antes de: Excluir ${items.length} lançamento(s)`);
+
+        const ids = items.map(i => i.id);
+        const { error } = await supabaseClient.from('lancamentos').delete().in('id', ids);
+        if (error) throw error;
+
+        // Calcula o estorno líquido no saldo em conta (excluir crédito diminui saldo; excluir débito aumenta saldo)
+        const estornoLiquido = items.reduce((acc, i) => acc + (i.tipo === 'credito' ? -i.valor : i.valor), 0);
+        if (estornoLiquido !== 0 && confirm(`Deseja também estornar o impacto líquido (${estornoLiquido >= 0 ? '+' : ''}${brl(estornoLiquido)}) no Saldo em Conta?`)) {
+          await supabaseClient
+            .from('meses')
+            .update({ saldo_conta: currentSaldoConta + estornoLiquido })
+            .eq('ano_mes', currentMonth);
+        }
+
+        clearSelectionMode(false);
+        showToast(`${items.length} lançamento(s) excluído(s).`);
+        loadMonthData(currentMonth);
+      } catch (err) {
+        console.error(err);
+        showToast('Erro ao excluir: ' + err.message);
+      } finally {
+        btn.disabled = false;
+      }
+    });
+
+    // ==================== EXCLUIR TODOS OS LANÇAMENTOS DO MÊS ====================
+    document.getElementById('btn-delete-all-month').addEventListener('click', async () => {
+      const todos = [...currentLancamentosCache.creditos, ...currentLancamentosCache.debitos];
+      if (!todos.length) {
+        return showToast('Nenhum lançamento para excluir neste mês.');
+      }
+
+      if (!confirm(`Tem certeza que deseja excluir TODOS os ${todos.length} lançamento(s) de ${currentMonth}?\n\nUm backup automático será salvo antes.`)) {
+        return;
+      }
+
+      const btn = document.getElementById('btn-delete-all-month');
+      btn.disabled = true;
+
+      try {
+        await autoBackup(`Antes de: Excluir todos os lançamentos (${currentMonth})`);
+
+        const { error } = await supabaseClient
+          .from('lancamentos')
+          .delete()
+          .eq('ano_mes', currentMonth);
+        if (error) throw error;
+
+        const estornoLiquido = todos.reduce((acc, i) => acc + (i.tipo === 'credito' ? -Number(i.valor) : Number(i.valor)), 0);
+        if (estornoLiquido !== 0 && confirm(`Deseja também estornar o impacto líquido (${estornoLiquido >= 0 ? '+' : ''}${brl(estornoLiquido)}) no Saldo em Conta?`)) {
+          await supabaseClient
+            .from('meses')
+            .update({ saldo_conta: currentSaldoConta + estornoLiquido })
+            .eq('ano_mes', currentMonth);
+        }
+
+        clearSelectionMode(false);
+        showToast(`Todos os ${todos.length} lançamento(s) de ${currentMonth} foram excluídos.`);
+        loadMonthData(currentMonth);
+      } catch (err) {
+        console.error(err);
+        showToast('Erro ao excluir lançamentos: ' + err.message);
+      } finally {
+        btn.disabled = false;
+      }
+    });
+
+    // ==================== CARROSSEL DE GRÁFICOS COM ROLAGEM INFINITA (5 CARDS) ====================
+    const topTrack = document.getElementById('top-carousel-track');
+    let currentTopSlide = 0;
+    const totalTopSlides = 5;
+    const chartInstances = {};
+    let topScrollEndTimer = null;
+    let isJumpingClone = false;
+
+    function getSlideStepWidth() {
+      if (!topTrack) return 1;
+      const slides = topTrack.querySelectorAll('.top-carousel-slide');
+      if (slides.length >= 2) {
+        return slides[1].offsetLeft - slides[0].offsetLeft;
+      }
+      return topTrack.offsetWidth || 1;
     }
 
-    pills.forEach(p => {
-      p.addEventListener('click', () => scrollToCard(Number(p.dataset.slide)));
-    });
+    function jumpTopCarouselToDomIndex(domIdx) {
+      if (!topTrack) return;
+      isJumpingClone = true;
+      const prevSnap = topTrack.style.scrollSnapType;
+      const prevBehavior = topTrack.style.scrollBehavior;
+      topTrack.style.scrollSnapType = 'none';
+      topTrack.style.scrollBehavior = 'auto';
+      topTrack.scrollLeft = domIdx * getSlideStepWidth();
+      requestAnimationFrame(() => {
+        topTrack.style.scrollSnapType = prevSnap || '';
+        topTrack.style.scrollBehavior = prevBehavior || '';
+        setTimeout(() => { isJumpingClone = false; }, 60);
+      });
+    }
 
-    document.getElementById('carousel-prev').addEventListener('click', () => {
-      const cardW = track.querySelector('.carousel-card').offsetWidth + 16;
-      track.scrollBy({ left: -cardW, behavior: 'smooth' });
-    });
+    function updateTopCarouselDots(idx) {
+      currentTopSlide = ((idx % totalTopSlides) + totalTopSlides) % totalTopSlides;
+      document.querySelectorAll('.top-dot').forEach((dot, i) => {
+        if (i === currentTopSlide) {
+          dot.className = 'top-dot h-2 w-6 rounded-full bg-slate-900 transition-all cursor-pointer';
+        } else {
+          dot.className = 'top-dot h-2 w-2 rounded-full bg-slate-300 hover:bg-slate-400 transition-all cursor-pointer';
+        }
+      });
+    }
 
-    document.getElementById('carousel-next').addEventListener('click', () => {
-      const cardW = track.querySelector('.carousel-card').offsetWidth + 16;
-      track.scrollBy({ left: cardW, behavior: 'smooth' });
-    });
+    // Posiciona no Card 1 real (domIdx = 1) ao iniciar ou redimensionar
+    function initInfiniteCarouselPosition() {
+      if (!topTrack) return;
+      jumpTopCarouselToDomIndex(currentTopSlide + 1);
+    }
 
-    track.addEventListener('scroll', () => {
-      const cardW = track.querySelector('.carousel-card').offsetWidth + 16;
-      const idx = Math.round(track.scrollLeft / cardW);
-      updateActivePill(Math.max(0, Math.min(2, idx)));
-    });
+    window.scrollTopCarousel = (idx) => {
+      if (!topTrack) return;
+      const clamped = Math.max(0, Math.min(totalTopSlides - 1, idx));
+      topTrack.scrollTo({ left: (clamped + 1) * getSlideStepWidth(), behavior: 'smooth' });
+      updateTopCarouselDots(clamped);
+    };
 
-    // ==================== NAVEGAÇÃO DE MESES ====================
-    document.getElementById('month-picker').addEventListener('change', (e) => {
-      if (e.target.value) loadMonthData(e.target.value);
+    window.stepTopCarousel = (delta) => {
+      if (!topTrack) return;
+      const targetDomIdx = (currentTopSlide + 1) + delta;
+      topTrack.scrollTo({ left: targetDomIdx * getSlideStepWidth(), behavior: 'smooth' });
+    };
+
+    function syncCarouselCloneImages() {
+      const cGeral = document.getElementById('chart-geral');
+      const cAsabb = document.getElementById('chart-asabb');
+      const imgStart = document.getElementById('clone-img-start');
+      const imgEnd = document.getElementById('clone-img-end');
+      try {
+        if (cAsabb && imgStart) imgStart.src = cAsabb.toDataURL('image/png');
+        if (cGeral && imgEnd) imgEnd.src = cGeral.toDataURL('image/png');
+      } catch (_) {}
+    }
+
+    if (topTrack) {
+      topTrack.addEventListener('scroll', () => {
+        if (isJumpingClone) return;
+        const step = getSlideStepWidth() || 1;
+        const domIdx = Math.round(topTrack.scrollLeft / step);
+
+        if (domIdx === 0) {
+          updateTopCarouselDots(totalTopSlides - 1);
+        } else if (domIdx === totalTopSlides + 1) {
+          updateTopCarouselDots(0);
+        } else {
+          updateTopCarouselDots(domIdx - 1);
+        }
+
+        clearTimeout(topScrollEndTimer);
+        topScrollEndTimer = setTimeout(() => {
+          const finalIdx = Math.round(topTrack.scrollLeft / (getSlideStepWidth() || 1));
+          if (finalIdx === 0) {
+            jumpTopCarouselToDomIndex(totalTopSlides);
+          } else if (finalIdx === totalTopSlides + 1) {
+            jumpTopCarouselToDomIndex(1);
+          }
+        }, 120);
+      });
+
+      window.addEventListener('resize', () => {
+        jumpTopCarouselToDomIndex(currentTopSlide + 1);
+      });
+    }
+
+    function destroyChart(key) {
+      if (chartInstances[key]) {
+        if (chartInstances[key].__cleanupHover) chartInstances[key].__cleanupHover();
+        chartInstances[key].destroy();
+        delete chartInstances[key];
+      }
+    }
+
+    function enableChartHoverTooltip(canvas, chart) {
+      if (!canvas || !chart) return;
+      let lastIdx = -1;
+
+      const onPointerMove = (e) => {
+        if (e.pointerType === 'touch') return;
+        const els = chart.getElementsAtEventForMode(e, 'index', { intersect: false }, true);
+        if (els && els.length) {
+          const idx = els[0].index;
+          if (idx !== lastIdx) {
+            lastIdx = idx;
+            const active = els.map(el => ({ datasetIndex: el.datasetIndex, index: el.index }));
+            chart.setActiveElements(active);
+            chart.tooltip.setActiveElements(active, { x: e.offsetX, y: e.offsetY });
+            chart.update('none');
+          }
+        } else if (lastIdx !== -1) {
+          lastIdx = -1;
+          chart.setActiveElements([]);
+          chart.tooltip.setActiveElements([], { x: 0, y: 0 });
+          chart.update('none');
+        }
+      };
+
+      const onPointerLeave = () => {
+        if (lastIdx !== -1) {
+          lastIdx = -1;
+          chart.setActiveElements([]);
+          chart.tooltip.setActiveElements([], { x: 0, y: 0 });
+          chart.update('none');
+        }
+      };
+
+      canvas.addEventListener('pointermove', onPointerMove);
+      canvas.addEventListener('pointerleave', onPointerLeave);
+      chart.__cleanupHover = () => {
+        canvas.removeEventListener('pointermove', onPointerMove);
+        canvas.removeEventListener('pointerleave', onPointerLeave);
+      };
+    }
+
+    function extractCardIssuer(desc) {
+      const raw = String(desc || '').trim();
+      if (!raw) return 'Outros Cartões';
+      const u = raw.toUpperCase().normalize('NFD').replace(/[\u0300-\u036f]/g, '');
+      if (/VISA/.test(u)) return 'Visa';
+      if (/MASTER/.test(u)) return 'Mastercard';
+      if (/\bELO\b/.test(u)) return 'Elo';
+      if (/AMEX|AMERICAN/.test(u)) return 'Amex';
+      if (/OUROCARD|\bBB\b/.test(u)) return 'Ourocard / BB';
+      if (/NUBANK|\bNU\b/.test(u)) return 'Nubank';
+      if (/ITAU/.test(u)) return 'Itaú';
+      if (/SANTANDER/.test(u)) return 'Santander';
+      if (/BRADESCO/.test(u)) return 'Bradesco';
+      if (/INTER\b/.test(u)) return 'Inter';
+      if (/C6/.test(u)) return 'C6 Bank';
+      if (/XP\b/.test(u)) return 'XP';
+      if (/BTG/.test(u)) return 'BTG';
+      if (/CAIXA/.test(u)) return 'Caixa';
+      return raw.slice(0, 22);
+    }
+
+    async function loadAnnualChart(year) {
+      document.querySelectorAll('.chart-year-label').forEach(el => { el.textContent = year; });
+      if (!supabaseClient || typeof Chart === 'undefined') return;
+
+      try {
+        const [mesesRes, lancRes, invRes] = await Promise.all([
+          supabaseClient.from('meses').select('ano_mes, saldo_conta').like('ano_mes', `${year}-%`),
+          supabaseClient.from('lancamentos').select('ano_mes, tipo, categoria, descricao, valor').like('ano_mes', `${year}-%`),
+          supabaseClient.from('investimentos').select('ano_mes, valor').like('ano_mes', `${year}-%`)
+        ]);
+
+        if (mesesRes.error) throw mesesRes.error;
+        if (lancRes.error) throw lancRes.error;
+        if (invRes.error) throw invRes.error;
+
+        const labels = ['Jan', 'Fev', 'Mar', 'Abr', 'Mai', 'Jun', 'Jul', 'Ago', 'Set', 'Out', 'Nov', 'Dez'];
+        const entradasArr = Array(12).fill(0);
+        const saidasArr = Array(12).fill(0);
+        const saldoContaArr = Array(12).fill(0);
+        const investArr = Array(12).fill(0);
+        const hasMonthData = Array(12).fill(false);
+
+        const cartoesTotalArr = Array(12).fill(0);
+        const cartoesPorEmissor = {};
+        const asabbArr = Array(12).fill(0);
+
+        (mesesRes.data || []).forEach(r => {
+          const m = parseInt(r.ano_mes.split('-')[1], 10) - 1;
+          if (m >= 0 && m < 12) {
+            saldoContaArr[m] = Number(r.saldo_conta || 0);
+            hasMonthData[m] = true;
+          }
+        });
+
+        (lancRes.data || []).forEach(r => {
+          const m = parseInt(r.ano_mes.split('-')[1], 10) - 1;
+          const v = Number(r.valor || 0);
+          if (m < 0 || m >= 12 || v <= 0) return;
+
+          hasMonthData[m] = true;
+          const catNorm = String(r.categoria || '').toLowerCase().normalize('NFD').replace(/[\u0300-\u036f]/g, '');
+
+          if (r.tipo === 'credito') {
+            entradasArr[m] += v;
+            if (catNorm.includes('asabb')) {
+              asabbArr[m] += v;
+            }
+          } else if (r.tipo === 'debito') {
+            saidasArr[m] += v;
+            if (catNorm.includes('cartao') || catNorm.includes('cartoes')) {
+              cartoesTotalArr[m] += v;
+              const issuer = extractCardIssuer(r.descricao);
+              if (!cartoesPorEmissor[issuer]) cartoesPorEmissor[issuer] = Array(12).fill(0);
+              cartoesPorEmissor[issuer][m] += v;
+            }
+          }
+        });
+
+        (invRes.data || []).forEach(r => {
+          const m = parseInt(r.ano_mes.split('-')[1], 10) - 1;
+          const v = Number(r.valor || 0);
+          if (m >= 0 && m < 12 && v > 0) {
+            investArr[m] += v;
+            hasMonthData[m] = true;
+          }
+        });
+
+        const patrimonioArr = labels.map((_, m) =>
+          hasMonthData[m] ? Number((saldoContaArr[m] + investArr[m]).toFixed(2)) : null
+        );
+        const resultadoArr = labels.map((_, m) => Number((entradasArr[m] - saidasArr[m]).toFixed(2)));
+
+        const compactBRL = (val) => {
+          const n = Number(val || 0);
+          if (Math.abs(n) >= 1000) return `R$ ${(n / 1000).toFixed(0)}k`;
+          return `R$ ${n.toFixed(0)}`;
+        };
+
+        const baseScales = {
+          x: {
+            grid: { display: false },
+            ticks: { font: { size: 11 }, color: '#64748b' }
+          },
+          y: {
+            beginAtZero: true,
+            grid: { color: 'rgba(148, 163, 184, 0.18)' },
+            ticks: { font: { size: 10 }, color: '#64748b', callback: compactBRL }
+          }
+        };
+
+        // ---- CARD 1: EVOLUÇÃO GERAL (Entradas #00b050, Saídas #ff2100, Patrimônio #0b769f) ----
+        const cGeral = document.getElementById('chart-geral');
+        if (cGeral) {
+          destroyChart('geral');
+          chartInstances.geral = new Chart(cGeral.getContext('2d'), {
+            type: 'line',
+            data: {
+              labels,
+              datasets: [
+                {
+                  label: 'Entradas',
+                  data: entradasArr,
+                  borderColor: '#00b050',
+                  backgroundColor: 'rgba(0, 176, 80, 0.12)',
+                  pointStyle: 'circle',
+                  pointBorderWidth: 0,
+                  pointBackgroundColor: '#00b050',
+                  pointBorderColor: '#00b050',
+                  borderWidth: 2.3,
+                  pointRadius: 4.5,
+                  pointHoverRadius: 6,
+                  pointHitRadius: 18,
+                  tension: 0.3,
+                  yAxisID: 'y'
+                },
+                {
+                  label: 'Saídas',
+                  data: saidasArr,
+                  borderColor: '#ff2100',
+                  backgroundColor: 'rgba(255, 33, 0, 0.12)',
+                  pointStyle: 'circle',
+                  pointBorderWidth: 0,
+                  pointBackgroundColor: '#ff2100',
+                  pointBorderColor: '#ff2100',
+                  borderWidth: 2.3,
+                  pointRadius: 4.5,
+                  pointHoverRadius: 6,
+                  pointHitRadius: 18,
+                  tension: 0.3,
+                  yAxisID: 'y'
+                },
+                {
+                  label: 'Patrimônio Acumulado',
+                  data: patrimonioArr,
+                  borderColor: '#0b769f',
+                  backgroundColor: 'rgba(11, 118, 159, 0.12)',
+                  pointStyle: 'circle',
+                  pointBorderWidth: 0,
+                  pointBackgroundColor: '#0b769f',
+                  pointBorderColor: '#0b769f',
+                  borderWidth: 2.6,
+                  pointRadius: 4.5,
+                  pointHoverRadius: 6,
+                  pointHitRadius: 18,
+                  tension: 0.3,
+                  spanGaps: true,
+                  yAxisID: 'y1'
+                }
+              ]
+            },
+            options: {
+              responsive: true,
+              maintainAspectRatio: false,
+              interaction: { mode: 'index', intersect: false },
+              hover: { mode: 'index', intersect: false },
+              plugins: {
+                legend: { display: false },
+                tooltip: { callbacks: { label: (ctx) => `${ctx.dataset.label}: ${brl(ctx.parsed.y)}` } }
+              },
+              scales: {
+                x: baseScales.x,
+                y: { ...baseScales.y, position: 'left' },
+                y1: {
+                  type: 'linear',
+                  position: 'right',
+                  grid: { drawOnChartArea: false },
+                  ticks: { font: { size: 10 }, color: '#0b769f', callback: compactBRL }
+                }
+              }
+            }
+          });
+          enableChartHoverTooltip(cGeral, chartInstances.geral);
+        }
+
+        // ---- CARD 2: CARTÃO DE CRÉDITO TOTAL (LINHA ÚNICA) ----
+        const cCartTotal = document.getElementById('chart-cartoes-total');
+        if (cCartTotal) {
+          destroyChart('cartoesTotal');
+          chartInstances.cartoesTotal = new Chart(cCartTotal.getContext('2d'), {
+            type: 'line',
+            data: {
+              labels,
+              datasets: [{
+                label: 'Total Cartões',
+                data: cartoesTotalArr,
+                borderColor: '#ff2100',
+                backgroundColor: 'rgba(255, 33, 0, 0.14)',
+                pointStyle: 'circle',
+                  pointBorderWidth: 0,
+                pointBackgroundColor: '#ff2100',
+                pointBorderColor: '#ff2100',
+                fill: true,
+                borderWidth: 2.5,
+                pointRadius: 4.5,
+                pointHoverRadius: 6,
+                  pointHitRadius: 18,
+                tension: 0.3
+              }]
+            },
+            options: {
+              responsive: true,
+              maintainAspectRatio: false,
+              interaction: { mode: 'index', intersect: false },
+              hover: { mode: 'index', intersect: false },
+              plugins: {
+                legend: { display: false },
+                tooltip: { callbacks: { label: (ctx) => `Cartões: ${brl(ctx.parsed.y)}` } }
+              },
+              scales: baseScales
+            }
+          });
+          enableChartHoverTooltip(cCartTotal, chartInstances.cartoesTotal);
+        }
+
+        // ---- CARD 3: CARTÕES INDIVIDUALIZADOS POR BANDEIRA / EMISSOR ----
+        const cCartInd = document.getElementById('chart-cartoes-individual');
+        if (cCartInd) {
+          destroyChart('cartoesInd');
+          const palette = ['#0b769f', '#ff2100', '#00b050', '#f59e0b', '#7c3aed', '#ec4899', '#06b6d4'];
+          const brandSvg = (name) => {
+            const u = String(name || '').toUpperCase();
+            if (u.includes('VISA')) return '<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 48 16" class="h-3.5 w-auto"><text x="0" y="13" font-family="Arial, sans-serif" font-weight="900" font-style="italic" font-size="15" fill="#1434CB" letter-spacing="-0.5">VISA</text></svg>';
+            if (u.includes('MASTER')) return '<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 28 18" class="h-4 w-auto"><circle cx="10" cy="9" r="7" fill="#EB001B"/><circle cx="18" cy="9" r="7" fill="#F79E1B" fill-opacity="0.88"/></svg>';
+            if (u.includes('ELO')) return '<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 46 18" class="h-4 w-auto"><circle cx="7" cy="9" r="4.5" fill="#FFCB05"/><circle cx="13" cy="9" r="4.5" fill="#00A4E0" fill-opacity="0.9"/><circle cx="10" cy="6" r="3" fill="#EF4123" fill-opacity="0.9"/><text x="20" y="13" font-family="Arial, sans-serif" font-weight="900" font-size="13" fill="#111827">elo</text></svg>';
+            return '';
+          };
+          const issuers = Object.keys(cartoesPorEmissor);
+          const datasetsInd = issuers.length
+            ? issuers.map((name, idx) => {
+                const col = palette[idx % palette.length];
+                return {
+                  label: name,
+                  data: cartoesPorEmissor[name],
+                  borderColor: col,
+                  backgroundColor: col,
+                  pointStyle: 'circle',
+                  pointBorderWidth: 0,
+                  pointBackgroundColor: col,
+                  pointBorderColor: col,
+                  borderWidth: 2.2,
+                  pointRadius: 4.5,
+                  pointHoverRadius: 6,
+                  pointHitRadius: 18,
+                  tension: 0.3
+                };
+              })
+            : [{
+                label: 'Sem lançamentos de cartão',
+                data: Array(12).fill(0),
+                borderColor: '#94a3b8',
+                pointStyle: 'circle',
+                  pointBorderWidth: 0,
+                pointBackgroundColor: '#94a3b8',
+                pointBorderColor: '#94a3b8',
+                borderWidth: 2,
+                pointRadius: 3
+              }];
+
+          const legEl = document.getElementById('legend-cartoes-individual');
+          if (legEl) {
+            legEl.innerHTML = issuers.length
+              ? issuers.map((name, idx) => {
+                  const col = palette[idx % palette.length];
+                  const svg = brandSvg(name);
+                  return `<span class="inline-flex items-center gap-1.5 text-[11px] font-semibold text-slate-700"><span class="w-2.5 h-2.5 inline-block rounded-full" style="background:${col};"></span>${svg}<span>${escapeHtml(name)}</span></span>`;
+                }).join('')
+              : `<span class="text-[11px] text-slate-400">Sem lançamentos de cartão no ano</span>`;
+          }
+
+          chartInstances.cartoesInd = new Chart(cCartInd.getContext('2d'), {
+            type: 'line',
+            data: { labels, datasets: datasetsInd },
+            options: {
+              responsive: true,
+              maintainAspectRatio: false,
+              interaction: { mode: 'index', intersect: false },
+              hover: { mode: 'index', intersect: false },
+              plugins: {
+                legend: { display: false },
+                tooltip: { callbacks: { label: (ctx) => `${ctx.dataset.label}: ${brl(ctx.parsed.y)}` } }
+              },
+              scales: baseScales
+            }
+          });
+          enableChartHoverTooltip(cCartInd, chartInstances.cartoesInd);
+        }
+
+        // ---- CARD 4: RESULTADO MENSAL (ENTRADAS - SAÍDAS) ----
+        const cRes = document.getElementById('chart-resultado');
+        if (cRes) {
+          destroyChart('resultado');
+          chartInstances.resultado = new Chart(cRes.getContext('2d'), {
+            type: 'bar',
+            data: {
+              labels,
+              datasets: [{
+                label: 'Saldo',
+                data: resultadoArr,
+                backgroundColor: resultadoArr.map(v => v >= 0 ? '#00b050' : '#ff2100'),
+                borderRadius: 6
+              }]
+            },
+            options: {
+              responsive: true,
+              maintainAspectRatio: false,
+              interaction: { mode: 'index', intersect: false },
+              hover: { mode: 'index', intersect: false },
+              plugins: {
+                legend: { display: false },
+                tooltip: { enabled: true, mode: 'index', intersect: false, callbacks: { label: (ctx) => `Saldo: ${brl(ctx.parsed.y)}` } }
+              },
+              scales: {
+                x: baseScales.x,
+                y: {
+                  grid: { color: 'rgba(148, 163, 184, 0.18)' },
+                  ticks: { font: { size: 10 }, color: '#64748b', callback: compactBRL }
+                }
+              }
+            }
+          });
+          enableChartHoverTooltip(cRes, chartInstances.resultado);
+        }
+
+        // ---- CARD 5: EVOLUÇÃO ENTRADAS ASABB ----
+        const cAsabb = document.getElementById('chart-asabb');
+        if (cAsabb) {
+          destroyChart('asabb');
+          chartInstances.asabb = new Chart(cAsabb.getContext('2d'), {
+            type: 'line',
+            data: {
+              labels,
+              datasets: [{
+                label: 'ASABB',
+                data: asabbArr,
+                borderColor: '#00b050',
+                backgroundColor: 'rgba(0, 176, 80, 0.14)',
+                pointStyle: 'circle',
+                  pointBorderWidth: 0,
+                pointBackgroundColor: '#00b050',
+                pointBorderColor: '#00b050',
+                fill: true,
+                borderWidth: 2.5,
+                pointRadius: 4.5,
+                pointHoverRadius: 6,
+                  pointHitRadius: 18,
+                tension: 0.3
+              }]
+            },
+            options: {
+              responsive: true,
+              maintainAspectRatio: false,
+              interaction: { mode: 'index', intersect: false },
+              hover: { mode: 'index', intersect: false },
+              plugins: {
+                legend: { display: false },
+                tooltip: { callbacks: { label: (ctx) => `ASABB: ${brl(ctx.parsed.y)}` } }
+              },
+              scales: baseScales
+            }
+          });
+          enableChartHoverTooltip(cAsabb, chartInstances.asabb);
+        }
+        setTimeout(syncCarouselCloneImages, 450);
+      } catch (err) {
+        console.error('Erro ao carregar gráficos anuais:', err);
+      }
+    }
+
+    // ==================== BARRAS DE PROGRESSO INTERATIVAS (TOOLTIP + ARRASTE DE META) ====================
+    const currentMonthTotals = { entradas: 0, saidas: 0 };
+    const tooltipTimers = {};
+
+    function renderProgressBar(kind, fixedScaleMax = null) {
+      const isEnt = kind === 'entradas';
+      const valor = isEnt ? currentMonthTotals.entradas : currentMonthTotals.saidas;
+      const meta = isEnt ? appSettings.metaEntradas : appSettings.metaSaidas;
+      const baseEl = document.getElementById(isEnt ? 'bar-entradas-base' : 'bar-saidas-base');
+      const extraEl = document.getElementById(isEnt ? 'bar-entradas-extra' : 'bar-saidas-extra');
+      const markerEl = document.getElementById(isEnt ? 'marker-meta-entradas' : 'marker-meta-saidas');
+      const tipEl = document.getElementById(isEnt ? 'tooltip-meta-entradas' : 'tooltip-meta-saidas');
+      if (!baseEl || !extraEl || !markerEl) return;
+
+      const maxSemMeta = Math.max(currentMonthTotals.entradas, currentMonthTotals.saidas, 1);
+
+      if (meta > 0) {
+        markerEl.classList.remove('hidden');
+        const scaleMax = fixedScaleMax || (valor <= meta ? meta / 0.85 : valor);
+        const metaPct = Math.max(5, Math.min(95, (meta / scaleMax) * 100));
+        const valPct = Math.max(0, Math.min(100, (valor / scaleMax) * 100));
+
+        markerEl.style.left = `${metaPct}%`;
+        if (tipEl) tipEl.style.left = `${metaPct}%`;
+
+        if (valor <= meta) {
+          baseEl.style.width = `${valPct}%`;
+          baseEl.classList.add('rounded-r-full');
+          extraEl.classList.add('hidden');
+        } else {
+          baseEl.style.width = `${metaPct}%`;
+          baseEl.classList.remove('rounded-r-full');
+          extraEl.style.left = `${metaPct}%`;
+          extraEl.style.width = `${Math.max(0, valPct - metaPct)}%`;
+          extraEl.classList.remove('hidden');
+        }
+      } else {
+        markerEl.classList.add('hidden');
+        extraEl.classList.add('hidden');
+        const pct = valor > 0 ? Math.max(2, (valor / maxSemMeta) * 100) : 0;
+        baseEl.style.width = `${pct}%`;
+        baseEl.classList.add('rounded-r-full');
+        if (tipEl) tipEl.style.left = '50%';
+      }
+    }
+
+    function showGoalTooltip(kind, autoHide = true) {
+      const isEnt = kind === 'entradas';
+      const meta = isEnt ? appSettings.metaEntradas : appSettings.metaSaidas;
+      const tipEl = document.getElementById(isEnt ? 'tooltip-meta-entradas' : 'tooltip-meta-saidas');
+      if (!tipEl) return;
+      tipEl.textContent = meta > 0 ? `Meta: ${brl(meta)}` : 'Sem meta definida';
+      tipEl.classList.remove('hidden');
+      clearTimeout(tooltipTimers[kind]);
+      if (autoHide) {
+        tooltipTimers[kind] = setTimeout(() => tipEl.classList.add('hidden'), 2400);
+      }
+    }
+
+    function hideGoalTooltip(kind) {
+      const tipEl = document.getElementById(kind === 'entradas' ? 'tooltip-meta-entradas' : 'tooltip-meta-saidas');
+      if (tipEl) tipEl.classList.add('hidden');
+      clearTimeout(tooltipTimers[kind]);
+    }
+
+    function attachGoalBarInteractions(kind) {
+      const isEnt = kind === 'entradas';
+      const trackEl = document.getElementById(isEnt ? 'track-entradas' : 'track-saidas');
+      const markerEl = document.getElementById(isEnt ? 'marker-meta-entradas' : 'marker-meta-saidas');
+      if (!trackEl || !markerEl) return;
+
+      let isDraggingGoal = false;
+
+      // Sobreposição do cursor na barra ou no marcador vertical exibe a meta imediatamente
+      const onHoverEnter = (e) => {
+        if (e.pointerType === 'touch') return;
+        showGoalTooltip(kind, false);
+      };
+      const onHoverLeave = (e) => {
+        if (e.pointerType === 'touch' || isDraggingGoal) return;
+        hideGoalTooltip(kind);
+      };
+
+      trackEl.addEventListener('pointerenter', onHoverEnter);
+      trackEl.addEventListener('pointerleave', onHoverLeave);
+      markerEl.addEventListener('pointerenter', onHoverEnter);
+
+      // Toque/clique na barra (para telas touch) mostra tooltip sem expandir o card
+      trackEl.addEventListener('click', (e) => {
+        e.stopPropagation();
+        showGoalTooltip(kind, true);
+      });
+
+      // Arraste da barra branca vertical ajusta a meta de mil em mil (R$ 1.000)
+      markerEl.addEventListener('pointerdown', (e) => {
+        e.stopPropagation();
+        e.preventDefault();
+        isDraggingGoal = true;
+
+        const rect = trackEl.getBoundingClientRect();
+        const valor = isEnt ? currentMonthTotals.entradas : currentMonthTotals.saidas;
+        const metaAtual = isEnt ? appSettings.metaEntradas : appSettings.metaSaidas;
+        const dragScaleMax = Math.max(valor, metaAtual, 10000) * 1.35;
+
+        showGoalTooltip(kind, false);
+
+        const onMove = (ev) => {
+          const pct = Math.max(0.05, Math.min(0.95, (ev.clientX - rect.left) / rect.width));
+          let novaMeta = Math.round((pct * dragScaleMax) / 1000) * 1000;
+          if (novaMeta < 1000) novaMeta = 1000;
+
+          if (isEnt) appSettings.metaEntradas = novaMeta;
+          else appSettings.metaSaidas = novaMeta;
+
+          renderProgressBar(kind, dragScaleMax);
+          showGoalTooltip(kind, false);
+        };
+
+        const onUp = () => {
+          isDraggingGoal = false;
+          window.removeEventListener('pointermove', onMove);
+          window.removeEventListener('pointerup', onUp);
+          window.removeEventListener('pointercancel', onUp);
+
+          localStorage.setItem('personal_settings', JSON.stringify(appSettings));
+          renderProgressBar(kind);
+          showGoalTooltip(kind, true);
+        };
+
+        window.addEventListener('pointermove', onMove);
+        window.addEventListener('pointerup', onUp);
+        window.addEventListener('pointercancel', onUp);
+      });
+    }
+
+    attachGoalBarInteractions('entradas');
+    attachGoalBarInteractions('saidas');
+
+    // Fecha tooltips ao clicar fora das barras
+    document.addEventListener('click', (e) => {
+      if (!e.target.closest('#track-entradas')) hideGoalTooltip('entradas');
+      if (!e.target.closest('#track-saidas')) hideGoalTooltip('saidas');
     });
-    document.getElementById('btn-prev-month').addEventListener('click', () => loadMonthData(shiftMonth(currentMonth, -1)));
-    document.getElementById('btn-next-month').addEventListener('click', () => loadMonthData(shiftMonth(currentMonth, 1)));
-    document.getElementById('btn-today').addEventListener('click', () => loadMonthData(getCurrentYearMonth()));
 
     // Inicialização
     checkSession();
