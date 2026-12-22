@@ -11,6 +11,7 @@
   <script src="https://cdn.tailwindcss.com"></script>
   <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2"></script>
   <script src="https://cdn.jsdelivr.net/npm/chart.js@4.4.7/dist/chart.umd.min.js"></script>
+  <script src="https://cdnjs.cloudflare.com/ajax/libs/pdf.js/3.11.174/pdf.min.js"></script>
   <style>
     :root {
       --bar-track: #e2e8f0;
@@ -80,11 +81,15 @@
       padding: 4px 10px;
       border-radius: 9999px;
       white-space: nowrap;
-      z-index: 30;
+      z-index: 9999;
       pointer-events: none;
     }
-    body { font-family: Arial, -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, sans-serif; }
+    body, button, input, select, textarea { font-family: 'Trebuchet MS', sans-serif !important; }
     .tabular-nums { font-variant-numeric: tabular-nums; }
+    #kpi-creditos, #kpi-debitos, #kpi-saldo-conta, #kpi-patrimonio {
+      font-weight: 800 !important;
+      letter-spacing: -0.05em !important;
+    }
     /* Carrossel horizontal limpo */
     .carousel-track {
       scroll-snap-type: x mandatory;
@@ -134,26 +139,81 @@
       background-color: #0f172a !important;
     }
 
-    .card-entradas { background-color: #00b050 !important; color: #ffffff !important; }
-    .card-saidas { background-color: #ff2100 !important; color: #ffffff !important; }
-    .card-saldo { background-color: #f2f2f2 !important; color: #1e293b !important; color-scheme: only light; }
-    .card-patrimonio { background-color: #0b769f !important; color: #ffffff !important; color-scheme: only light; }
-    .card-chart-bg { background-color: #f2f2f2 !important; color: #1e293b !important; color-scheme: only light; }
+    .sidebar-dark { background-color: #161618 !important; color: #a1a1aa !important; color-scheme: dark; }
+    .sidebar-item { color: #a1a1aa !important; transition: background-color 0.15s, color 0.15s; }
+    .sidebar-item:hover { background-color: rgba(255,255,255,0.08) !important; color: #ffffff !important; }
+    .sidebar-item.active { background-color: rgba(255,255,255,0.12) !important; color: #ffffff !important; }
+
+    /* Quadros brancos com borda superior colorida (estilo referência) */
+    .card-entradas, .card-saidas, .card-saldo, .card-patrimonio {
+      background-color: #ffffff !important;
+      color: #1e293b !important;
+      color-scheme: only light;
+      overflow: hidden;
+      padding-top: 1.15rem !important;
+    }
+    .card-entradas::before, .card-saidas::before, .card-saldo::before, .card-patrimonio::before {
+      content: '';
+      position: absolute;
+      top: 0;
+      left: 0;
+      right: 0;
+      height: 6px;
+    }
+    .card-entradas::before { background-color: #00b050 !important; }
+    .card-saidas::before { background-color: #ff2100 !important; }
+    .card-saldo::before { background-color: #334155 !important; }
+    .card-patrimonio::before { background-color: #0b769f !important; }
+
+    .card-chart-bg { background-color: #ffffff !important; color: #1e293b !important; color-scheme: only light; }
     .page-bg { background-color: #595959 !important; color-scheme: only light; }
-    .app-frame { background-color: #e0e0e0 !important; color-scheme: only light; }
+    .app-frame { background-color: #eceef2 !important; color-scheme: only light; }
     html.dark .page-bg { background-color: #595959 !important; }
-    html.dark .app-frame { background-color: #e0e0e0 !important; color: #1e293b !important; }
-    html.dark .card-saldo, html.dark .card-chart-bg { background-color: #f2f2f2 !important; color: #1e293b !important; }
+    html.dark .app-frame { background-color: #eceef2 !important; color: #1e293b !important; }
+    html.dark .card-entradas, html.dark .card-saidas, html.dark .card-saldo, html.dark .card-patrimonio, html.dark .card-chart-bg {
+      background-color: #ffffff !important;
+      color: #0f172a !important;
+    }
+    /* Contraste reforçado para textos sobre cards brancos (modo claro e escuro — especificidade maior que html.dark) */
+    .kpi-card .text-slate-900, html.dark .kpi-card .text-slate-900,
+    .kpi-card .text-slate-800, html.dark .kpi-card .text-slate-800,
+    .card-chart-bg .text-slate-900, html.dark .card-chart-bg .text-slate-900,
+    .card-chart-bg .text-slate-800, html.dark .card-chart-bg .text-slate-800,
+    #card-patrimonio-projetado #proj-valor-final, html.dark #card-patrimonio-projetado #proj-valor-final,
+    #clone-card-end .text-slate-900, html.dark #clone-card-end .text-slate-900,
+    #month-nav-box .text-slate-900, html.dark #month-nav-box .text-slate-900,
+    #month-nav-box .text-slate-700, html.dark #month-nav-box .text-slate-700,
+    #btn-today, html.dark #btn-today {
+      color: #0f172a !important;
+    }
+    .kpi-card .text-slate-700, html.dark .kpi-card .text-slate-700,
+    .kpi-card .text-slate-600, html.dark .kpi-card .text-slate-600,
+    .card-chart-bg .text-slate-700, html.dark .card-chart-bg .text-slate-700,
+    .card-chart-bg .text-slate-600, html.dark .card-chart-bg .text-slate-600 {
+      color: #1e293b !important;
+    }
+    .kpi-card .text-slate-500, html.dark .kpi-card .text-slate-500,
+    .kpi-card .text-slate-400, html.dark .kpi-card .text-slate-400,
+    .card-chart-bg .text-slate-500, html.dark .card-chart-bg .text-slate-500,
+    .card-chart-bg .text-slate-400, html.dark .card-chart-bg .text-slate-400 {
+      color: #334155 !important;
+    }
+    html.dark #month-nav-box, html.dark #btn-today {
+      background-color: #ffffff !important;
+      color: #0f172a !important;
+    }
+    html.dark #user-email-label, #user-email-label,
+    html.dark #hint-expand, #hint-expand {
+      color: #334155 !important;
+    }
     html.dark .card-saldo .saldo-title-black { color: #000000 !important; }
     .saldo-title-black { color: #000000 !important; }
-    html.dark .card-chart-bg .text-slate-800 { color: #1e293b !important; }
-    html.dark .card-saldo .text-slate-500, html.dark .card-chart-bg .text-slate-500 { color: #475569 !important; }
-    .progress-track-gray { background-color: #d9d9d9 !important; }
-    .progress-fill-entradas { background-color: #007a38 !important; }
-    .progress-fill-saidas { background-color: #c21800 !important; }
+    .progress-track-gray { background-color: #cbd5e1 !important; }
+    .progress-fill-entradas { background-color: #00b050 !important; }
+    .progress-fill-saidas { background-color: #ff2100 !important; }
     .delta-pos { background-color: #f2f2f2 !important; color: #00b050 !important; }
     .delta-neg { background-color: #f2f2f2 !important; color: #ff2100 !important; }
-    .delta-neutral { background-color: #f2f2f2 !important; color: #475569 !important; }
+    .delta-neutral { background-color: #e5e7eb !important; color: #1e293b !important; }
     .text-entrada { color: #00b050 !important; }
     .text-saida { color: #ff2100 !important; }
     .bg-entrada { background-color: #00b050 !important; color: #ffffff !important; }
@@ -198,31 +258,73 @@
   </div>
 
   <!-- ==================== APP PRINCIPAL ==================== -->
-  <div id="app-screen" class="hidden app-frame max-w-6xl mx-auto px-4 sm:px-6 py-5 sm:py-7 rounded-3xl">
+  <div id="app-screen" class="hidden app-frame max-w-7xl mx-auto rounded-3xl overflow-hidden flex flex-col lg:flex-row min-h-[88vh]">
 
-    <!-- Header & Navegação de Mês -->
-    <header class="flex flex-col sm:flex-row sm:items-center sm:justify-between gap-3 mb-5">
-      <div class="flex items-center justify-between">
-        <div>
-          <h1 class="text-xl sm:text-2xl font-bold text-slate-900 tracking-tight">Controle Financeiro</h1>
-          <p class="text-xs text-slate-500" id="user-email-label"></p>
-        </div>
-        <button id="btn-logout-mobile"
-          class="sm:hidden px-3 py-1.5 rounded-xl bg-slate-200 text-xs font-semibold text-slate-700 cursor-pointer">
-          Sair
-        </button>
+    <!-- MENU ESCURO (SIDEBAR À ESQUERDA NO DESKTOP | BARRA SUPERIOR SÓ ÍCONES NO MOBILE) -->
+    <aside id="app-sidebar" class="sidebar-dark w-full lg:w-56 shrink-0 flex flex-row lg:flex-col items-center lg:items-stretch justify-between px-3 py-2.5 lg:p-5 gap-2">
+      <!-- Marca (Desktop) -->
+      <div class="hidden lg:flex items-center gap-2.5 px-2 pb-4 mb-2">
+        <div class="w-8 h-8 rounded-full bg-white text-slate-900 font-bold text-xs flex items-center justify-center shrink-0">R$</div>
+        <span class="text-white font-bold text-base tracking-tight truncate">Finanças</span>
       </div>
 
-      <div class="flex flex-wrap items-center gap-2">
-        <button id="btn-open-settings" title="Configurações" aria-label="Configurações"
-          class="p-2 rounded-xl bg-white border border-slate-200 hover:bg-slate-100 text-slate-700 cursor-pointer">
-          <svg xmlns="http://www.w3.org/2000/svg" class="w-4 h-4" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M12.22 2h-.44a2 2 0 0 0-2 2v.18a2 2 0 0 1-1 1.73l-.43.25a2 2 0 0 1-2 0l-.15-.08a2 2 0 0 0-2.73.73l-.22.38a2 2 0 0 0 .73 2.73l.15.1a2 2 0 0 1 1 1.72v.51a2 2 0 0 1-1 1.74l-.15.09a2 2 0 0 0-.73 2.73l.22.38a2 2 0 0 0 2.73.73l.15-.08a2 2 0 0 1 2 0l.43.25a2 2 0 0 1 1 1.73V20a2 2 0 0 0 2 2h.44a2 2 0 0 0 2-2v-.18a2 2 0 0 1 1-1.73l.43-.25a2 2 0 0 1 2 0l.15.08a2 2 0 0 0 2.73-.73l.22-.39a2 2 0 0 0-.73-2.73l-.15-.08a2 2 0 0 1-1-1.74v-.5a2 2 0 0 1 1-1.74l.15-.09a2 2 0 0 0 .73-2.73l-.22-.38a2 2 0 0 0-2.73-.73l-.15.08a2 2 0 0 1-2 0l-.43-.25a2 2 0 0 1-1-1.73V4a2 2 0 0 0-2-2z"/><circle cx="12" cy="12" r="3"/></svg>
+      <!-- Itens Principais -->
+      <nav class="flex flex-row lg:flex-col items-center lg:items-stretch gap-1.5 lg:gap-1 flex-1 justify-around lg:justify-start">
+        <span class="hidden lg:block text-[10px] font-bold uppercase tracking-wider text-zinc-500 px-2.5 mb-1">Menu</span>
+
+        <!-- Calendário -->
+        <button type="button" id="nav-btn-calendar" onclick="openSquareMonthPicker()" title="Calendário" aria-label="Calendário"
+          class="sidebar-item flex items-center gap-3 px-3 py-2.5 rounded-xl text-sm font-semibold cursor-pointer">
+          <svg xmlns="http://www.w3.org/2000/svg" class="w-5 h-5 shrink-0" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><rect width="18" height="18" x="3" y="4" rx="2" ry="2"/><line x1="16" x2="16" y1="2" y2="6"/><line x1="8" x2="8" y1="2" y2="6"/><line x1="3" x2="21" y1="10" y2="10"/></svg>
+          <span class="hidden lg:inline truncate" id="sidebar-month-label">dez/2026</span>
         </button>
-        <button id="btn-logout"
-          class="hidden sm:inline-block px-3 py-2 rounded-xl bg-slate-200 hover:bg-slate-300 text-xs font-semibold text-slate-700 cursor-pointer">
-          Sair
+
+        <!-- Dashboard -->
+        <button type="button" id="nav-btn-dashboard" onclick="switchNavSection('dashboard')" title="Dashboard" aria-label="Dashboard"
+          class="sidebar-item active flex items-center gap-3 px-3 py-2.5 rounded-xl text-sm font-semibold cursor-pointer">
+          <svg xmlns="http://www.w3.org/2000/svg" class="w-5 h-5 shrink-0" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="m3 9 9-7 9 7v11a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2z"/><polyline points="9 22 9 12 15 12 15 22"/></svg>
+          <span class="hidden lg:inline truncate">Dashboard</span>
         </button>
-      </div>
+
+        <!-- Lançamentos -->
+        <button type="button" id="nav-btn-lancamentos" onclick="switchNavSection('lancamentos')" title="Lançamentos" aria-label="Lançamentos"
+          class="sidebar-item flex items-center gap-3 px-3 py-2.5 rounded-xl text-sm font-semibold cursor-pointer">
+          <svg xmlns="http://www.w3.org/2000/svg" class="w-5 h-5 shrink-0" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M8 3 4 7l4 4"/><path d="M4 7h16"/><path d="m16 21 4-4-4-4"/><path d="M20 17H4"/></svg>
+          <span class="hidden lg:inline truncate">Lançamentos</span>
+        </button>
+
+        <!-- Cartões de Crédito -->
+        <button type="button" id="nav-btn-cartoes" onclick="switchNavSection('cartoes')" title="Cartões" aria-label="Cartões"
+          class="sidebar-item flex items-center gap-3 px-3 py-2.5 rounded-xl text-sm font-semibold cursor-pointer">
+          <svg xmlns="http://www.w3.org/2000/svg" class="w-5 h-5 shrink-0" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><rect width="20" height="14" x="2" y="5" rx="2"/><line x1="2" x2="22" y1="10" y2="10"/></svg>
+          <span class="hidden lg:inline truncate">Cartões</span>
+        </button>
+
+        <span class="hidden lg:block text-[10px] font-bold uppercase tracking-wider text-zinc-500 px-2.5 mt-5 mb-1">Geral</span>
+
+        <!-- Configurações -->
+        <button type="button" id="btn-open-settings" title="Configurações" aria-label="Configurações"
+          class="sidebar-item flex items-center gap-3 px-3 py-2.5 rounded-xl text-sm font-semibold cursor-pointer">
+          <svg xmlns="http://www.w3.org/2000/svg" class="w-5 h-5 shrink-0" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M12.22 2h-.44a2 2 0 0 0-2 2v.18a2 2 0 0 1-1 1.73l-.43.25a2 2 0 0 1-2 0l-.15-.08a2 2 0 0 0-2.73.73l-.22.38a2 2 0 0 0 .73 2.73l.15.1a2 2 0 0 1 1 1.72v.51a2 2 0 0 1-1 1.74l-.15.09a2 2 0 0 0-.73 2.73l.22.38a2 2 0 0 0 2.73.73l.15-.08a2 2 0 0 1 2 0l.43.25a2 2 0 0 1 1 1.73V20a2 2 0 0 0 2 2h.44a2 2 0 0 0 2-2v-.18a2 2 0 0 1 1-1.73l.43-.25a2 2 0 0 1 2 0l.15.08a2 2 0 0 0 2.73-.73l.22-.39a2 2 0 0 0-.73-2.73l-.15-.08a2 2 0 0 1-1-1.74v-.5a2 2 0 0 1 1-1.74l.15-.09a2 2 0 0 0 .73-2.73l-.22-.38a2 2 0 0 0-2.73-.73l-.15.08a2 2 0 0 1-2 0l-.43-.25a2 2 0 0 1-1-1.73V4a2 2 0 0 0-2-2z"/><circle cx="12" cy="12" r="3"/></svg>
+          <span class="hidden lg:inline truncate">Configurações</span>
+        </button>
+
+        <!-- Log out (Mobile inline + Desktop rodapé via mt-auto) -->
+        <button type="button" id="btn-logout" title="Log out" aria-label="Log out"
+          class="sidebar-item flex items-center gap-3 px-3 py-2.5 rounded-xl text-sm font-semibold cursor-pointer lg:mt-auto">
+          <svg xmlns="http://www.w3.org/2000/svg" class="w-5 h-5 shrink-0" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M9 21H5a2 2 0 0 1-2-2V5a2 2 0 0 1 2-2h4"/><polyline points="16 17 21 12 16 7"/><line x1="21" x2="9" y1="12" y2="12"/></svg>
+          <span class="hidden lg:inline truncate">Log out</span>
+        </button>
+        <button type="button" id="btn-logout-mobile" class="hidden"></button>
+      </nav>
+    </aside>
+
+    <!-- CONTEÚDO PRINCIPAL -->
+    <main class="flex-1 min-w-0 px-4 sm:px-6 py-5 sm:py-6">
+
+    <!-- Header -->
+    <header class="flex items-center justify-end gap-3 mb-3">
+      <p class="text-xs font-semibold text-slate-700" id="user-email-label"></p>
     </header>
 
     <!-- Toast de Feedback -->
@@ -274,9 +376,9 @@
           <!-- Entradas -->
           <div id="kpi-card-creditos" onclick="togglePanel('creditos')" role="button" tabindex="0"
             class="kpi-card card-entradas relative rounded-2xl p-3.5 sm:p-4 hover:brightness-95 transition cursor-pointer select-none flex flex-col justify-between text-center">
-            <svg data-chevron="creditos" xmlns="http://www.w3.org/2000/svg" class="w-4 h-4 text-white/80 transition-transform absolute top-3.5 right-3.5" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"><path d="m6 9 6 6 6-6"/></svg>
-            <span class="text-xs font-bold uppercase tracking-wide text-center px-4" style="color:#ffffff;">Entradas</span>
-            <p id="kpi-creditos" class="text-2xl sm:text-3xl font-bold text-white mt-1.5 tabular-nums truncate text-center">0,00</p>
+            <svg data-chevron="creditos" xmlns="http://www.w3.org/2000/svg" class="w-4 h-4 text-slate-400 transition-transform absolute top-3.5 right-3.5" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"><path d="m6 9 6 6 6-6"/></svg>
+            <span class="text-xs font-bold uppercase tracking-wide text-center px-4" style="color:#1e293b;">Entradas</span>
+            <p id="kpi-creditos" class="text-2xl sm:text-3xl font-extrabold tracking-tighter mt-1.5 tabular-nums truncate text-center" style="color:#00b050;">0,00</p>
 
             <!-- Barra de progresso Entradas (clicável + meta arrastável) -->
             <div id="track-entradas" class="relative mt-3 mb-2.5 h-2.5 w-full rounded-full progress-track-gray cursor-pointer">
@@ -296,9 +398,9 @@
           <!-- Saídas -->
           <div id="kpi-card-debitos" onclick="togglePanel('debitos')" role="button" tabindex="0"
             class="kpi-card card-saidas relative rounded-2xl p-3.5 sm:p-4 hover:brightness-95 transition cursor-pointer select-none flex flex-col justify-between text-center">
-            <svg data-chevron="debitos" xmlns="http://www.w3.org/2000/svg" class="w-4 h-4 text-white/80 transition-transform absolute top-3.5 right-3.5" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"><path d="m6 9 6 6 6-6"/></svg>
-            <span class="text-xs font-bold uppercase tracking-wide text-center px-4" style="color:#ffffff;">Saídas</span>
-            <p id="kpi-debitos" class="text-2xl sm:text-3xl font-bold text-white mt-1.5 tabular-nums truncate text-center">0,00</p>
+            <svg data-chevron="debitos" xmlns="http://www.w3.org/2000/svg" class="w-4 h-4 text-slate-400 transition-transform absolute top-3.5 right-3.5" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"><path d="m6 9 6 6 6-6"/></svg>
+            <span class="text-xs font-bold uppercase tracking-wide text-center px-4" style="color:#1e293b;">Saídas</span>
+            <p id="kpi-debitos" class="text-2xl sm:text-3xl font-extrabold tracking-tighter mt-1.5 tabular-nums truncate text-center" style="color:#ff2100;">0,00</p>
 
             <!-- Barra de progresso Saídas (clicável + meta arrastável) -->
             <div id="track-saidas" class="relative mt-3 mb-2.5 h-2.5 w-full rounded-full progress-track-gray cursor-pointer">
@@ -326,16 +428,16 @@
               <svg data-chevron="extrato" xmlns="http://www.w3.org/2000/svg" class="w-4 h-4 text-slate-500 transition-transform" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"><path d="m6 9 6 6 6-6"/></svg>
             </div>
             <span class="saldo-title-black text-xs font-bold uppercase tracking-wide truncate text-center px-6" style="color:#000000;">Conta-Corrente</span>
-            <p id="kpi-saldo-conta" class="text-2xl sm:text-3xl font-bold mt-1.5 tabular-nums truncate text-center" style="color: #00b050;">0,00</p>
+            <p id="kpi-saldo-conta" class="text-2xl sm:text-3xl font-extrabold tracking-tighter mt-1.5 tabular-nums truncate text-center" style="color: #00b050;">0,00</p>
             <p id="kpi-resultado" class="text-[11px] font-bold mt-2 tabular-nums truncate text-center" style="color: #00b050;">Saldo: 0,00</p>
           </div>
 
           <!-- Patrimônio Acumulado -->
           <div id="kpi-card-patrimonio" onclick="togglePanel('patrimonio')" role="button" tabindex="0"
             class="kpi-card card-patrimonio relative rounded-2xl p-3.5 sm:p-4 hover:brightness-95 transition cursor-pointer select-none flex flex-col justify-between text-center">
-            <svg data-chevron="patrimonio" xmlns="http://www.w3.org/2000/svg" class="w-4 h-4 text-white/80 transition-transform absolute top-3.5 right-3.5" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"><path d="m6 9 6 6 6-6"/></svg>
-            <span class="text-xs font-bold uppercase tracking-wide truncate text-center px-4" style="color:#ffffff;">Patrimônio Acumulado</span>
-            <p id="kpi-patrimonio" class="text-2xl sm:text-3xl font-bold text-white mt-1.5 tabular-nums truncate text-center">0,00</p>
+            <svg data-chevron="patrimonio" xmlns="http://www.w3.org/2000/svg" class="w-4 h-4 text-slate-400 transition-transform absolute top-3.5 right-3.5" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"><path d="m6 9 6 6 6-6"/></svg>
+            <span class="text-xs font-bold uppercase tracking-wide truncate text-center px-4" style="color:#1e293b;">Patrimônio Acumulado</span>
+            <p id="kpi-patrimonio" class="text-2xl sm:text-3xl font-extrabold tracking-tighter mt-1.5 tabular-nums truncate text-center" style="color:#0b769f;">0,00</p>
             <div class="flex flex-col items-center text-center gap-0.5 mt-2">
               <span id="kpi-variacao" class="delta-neutral inline-flex items-center justify-center gap-3 px-2.5 py-0.5 rounded-full text-[10px] font-bold tabular-nums mx-auto max-w-full truncate">
                 Sem base ant.
@@ -356,13 +458,14 @@
               <div class="flex flex-wrap items-center justify-between gap-2 mb-3">
                 <div>
                   <h2 class="text-xs sm:text-sm font-bold uppercase tracking-wide text-slate-800">
-                    Entradas ASABB &mdash; <span class="chart-year-label">2026</span>
+                    Receita &mdash; <span class="chart-year-label">2026</span>
                   </h2>
-                  <p class="text-[11px] text-slate-500">Evolução mensal das entradas na categoria ASABB</p>
+                  <p class="text-[11px] text-slate-500">Evolução mensal das categorias ASABB e Salário</p>
                 </div>
-                <span class="inline-flex items-center gap-1 text-[11px] font-semibold" style="color:#00b050;">
-                  <span class="w-2.5 h-2.5 rounded-full" style="background:#00b050;"></span>ASABB
-                </span>
+                <div class="flex items-center gap-3 text-[11px] font-semibold">
+                  <span class="inline-flex items-center gap-1" style="color:#00b050;"><span class="w-2.5 h-2.5 rounded-full" style="background:#00b050;"></span>ASABB</span>
+                  <span class="inline-flex items-center gap-1" style="color:#0b769f;"><span class="w-2.5 h-2.5 rounded-full" style="background:#0b769f;"></span>Salário</span>
+                </div>
               </div>
               <div class="relative flex-1 min-h-[220px] w-full flex items-center justify-center">
                 <img id="clone-img-start" alt="" class="w-full h-full object-contain" />
@@ -370,39 +473,40 @@
             </div>
           </div>
 
-          <!-- CARD 1 (NOVO): PATRIMÔNIO PROJETADO PARA O FINAL DO ANO -->
+          <!-- CARD 1: PATRIMÔNIO PROJETADO (ESTILO ARCO SEGMENTADO) -->
           <div class="top-carousel-slide flex">
-            <div id="card-patrimonio-projetado" class="card-chart-bg rounded-2xl p-5 sm:p-6 w-full flex flex-col justify-between text-center">
-              <div>
-                <h2 class="text-xs sm:text-sm font-bold uppercase tracking-wide text-slate-800">
-                  Patrimônio Projetado &mdash; Dez/<span class="chart-year-label">2026</span>
-                </h2>
-                <p id="proj-subtitle" class="text-[11px] text-slate-500 mt-0.5">
-                  Considerando entradas e saídas lançadas para os meses futuros
-                </p>
+            <div id="card-patrimonio-projetado" class="card-chart-bg rounded-2xl p-5 sm:p-6 w-full flex flex-col justify-between">
+              <!-- Topo: Ícone circular + Título + Valor principal + % -->
+              <div class="flex items-center gap-3.5">
+                <div class="w-11 h-11 rounded-full flex items-center justify-center shrink-0" style="background-color: rgba(0, 176, 80, 0.10); color: #0b769f;">
+                  <svg xmlns="http://www.w3.org/2000/svg" class="w-5 h-5" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"><polyline points="22 7 13.5 15.5 8.5 10.5 2 17"/><line x1="2" x2="22" y1="21" y2="21"/></svg>
+                </div>
+                <div class="min-w-0 text-left">
+                  <p class="text-xs font-semibold text-slate-500 truncate">
+                    Patrimônio Projetado &mdash; Dez/<span class="chart-year-label">2026</span>
+                  </p>
+                  <div class="flex items-baseline gap-2 flex-wrap">
+                    <p id="proj-valor-final" class="text-2xl sm:text-3xl font-extrabold tracking-tight text-slate-900 tabular-nums" style="color: #0f172a;">0,00</p>
+                    <span id="proj-pct-inline" class="text-xs sm:text-sm font-bold tabular-nums" style="color: #00b050;">+0,0%</span>
+                  </div>
+                  <div id="proj-flow-breakdown" class="flex items-center gap-3 text-[11px] font-bold tabular-nums mt-0.5 flex-wrap">
+                    <span style="color: #00b050;">Entradas: +0,00</span>
+                    <span style="color: #ff2100;">Saídas: -0,00</span>
+                  </div>
+                </div>
               </div>
 
-              <div class="my-4 flex flex-col items-center justify-center">
-                <p id="proj-valor-final" class="text-3xl sm:text-4xl font-bold tabular-nums" style="color: #0b769f;">0,00</p>
-                <span id="proj-delta-pill" class="delta-neutral inline-flex items-center justify-center gap-3 px-3 py-1 rounded-full text-xs font-bold tabular-nums mt-2.5" style="background-color: #e0e0e0 !important;">
-                  Sem lançamentos futuros
-                </span>
+              <!-- Centro: Arco semicircular segmentado + Variação nominal centralizada -->
+              <div class="relative mx-auto w-full max-w-[260px] h-[140px] my-2 flex items-end justify-center">
+                <canvas id="chart-patrimonio-arc" class="relative z-20"></canvas>
+                <div class="absolute inset-x-0 bottom-2 z-0 flex flex-col items-center pointer-events-none">
+                  <span id="proj-subtitle" class="text-xs font-semibold text-slate-500">Projeção</span>
+                  <span id="proj-delta-nominal" class="text-lg sm:text-xl font-bold tabular-nums mt-0.5" style="color: #00b050;">+0,00</span>
+                </div>
               </div>
 
-              <div class="grid grid-cols-3 gap-2 pt-2">
-                <div class="rounded-xl p-2.5" style="background-color: #e6e6e6;">
-                  <p class="text-[10px] font-bold uppercase text-slate-500 truncate">Patrimônio Atual</p>
-                  <p id="proj-base-atual" class="text-xs sm:text-sm font-bold tabular-nums mt-0.5 truncate" style="color: #0b769f;">0,00</p>
-                </div>
-                <div class="rounded-xl p-2.5" style="background-color: #e6e6e6;">
-                  <p class="text-[10px] font-bold uppercase text-slate-500 truncate">Entradas Futuras</p>
-                  <p id="proj-entradas-fut" class="text-xs sm:text-sm font-bold tabular-nums mt-0.5 truncate" style="color: #00b050;">+0,00</p>
-                </div>
-                <div class="rounded-xl p-2.5" style="background-color: #e6e6e6;">
-                  <p class="text-[10px] font-bold uppercase text-slate-500 truncate">Saídas Futuras</p>
-                  <p id="proj-saidas-fut" class="text-xs sm:text-sm font-bold tabular-nums mt-0.5 truncate" style="color: #ff2100;">-0,00</p>
-                </div>
-              </div>
+              <!-- Base: Legenda horizontal dos segmentos -->
+              <div id="proj-arc-legend" class="flex flex-wrap items-center justify-center gap-x-4 gap-y-1.5 pt-1 text-xs font-semibold text-slate-600"></div>
             </div>
           </div>
 
@@ -460,11 +564,6 @@
                   </h2>
                   <p class="text-[11px] text-slate-500">Evolução mensal individualizada por cartão</p>
                 </div>
-                <div class="flex items-center gap-2">
-                  <span title="Visa"><svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 48 16" class="h-3.5 w-auto"><text x="0" y="13" font-family="Arial, sans-serif" font-weight="900" font-style="italic" font-size="15" fill="#1434CB" letter-spacing="-0.5">VISA</text></svg></span>
-                  <span title="Mastercard"><svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 28 18" class="h-4 w-auto"><circle cx="10" cy="9" r="7" fill="#EB001B"/><circle cx="18" cy="9" r="7" fill="#F79E1B" fill-opacity="0.88"/></svg></span>
-                  <span title="Elo"><svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 46 18" class="h-4 w-auto"><circle cx="7" cy="9" r="4.5" fill="#FFCB05"/><circle cx="13" cy="9" r="4.5" fill="#00A4E0" fill-opacity="0.9"/><circle cx="10" cy="6" r="3" fill="#EF4123" fill-opacity="0.9"/><text x="20" y="13" font-family="Arial, sans-serif" font-weight="900" font-size="13" fill="#111827">elo</text></svg></span>
-                </div>
               </div>
               <div id="legend-cartoes-individual" class="flex flex-wrap items-center gap-2 mb-2"></div>
               <div class="relative flex-1 min-h-[200px] w-full">
@@ -496,13 +595,14 @@
               <div class="flex flex-wrap items-center justify-between gap-2 mb-3">
                 <div>
                   <h2 class="text-xs sm:text-sm font-bold uppercase tracking-wide text-slate-800">
-                    Entradas ASABB &mdash; <span class="chart-year-label">2026</span>
+                    Receita &mdash; <span class="chart-year-label">2026</span>
                   </h2>
-                  <p class="text-[11px] text-slate-500">Evolução mensal das entradas na categoria ASABB</p>
+                  <p class="text-[11px] text-slate-500">Evolução mensal das categorias ASABB e Salário</p>
                 </div>
-                <span class="inline-flex items-center gap-1 text-[11px] font-semibold" style="color:#00b050;">
-                  <span class="w-2.5 h-2.5 rounded-full" style="background:#00b050;"></span>ASABB
-                </span>
+                <div class="flex items-center gap-3 text-[11px] font-semibold">
+                  <span class="inline-flex items-center gap-1" style="color:#00b050;"><span class="w-2.5 h-2.5 rounded-full" style="background:#00b050;"></span>ASABB</span>
+                  <span class="inline-flex items-center gap-1" style="color:#0b769f;"><span class="w-2.5 h-2.5 rounded-full" style="background:#0b769f;"></span>Salário</span>
+                </div>
               </div>
               <div class="relative flex-1 min-h-[220px] w-full">
                 <canvas id="chart-asabb"></canvas>
@@ -528,7 +628,7 @@
             <button type="button" onclick="scrollTopCarousel(2)" data-dot="2" title="Cartão de Crédito (Total)" class="top-dot h-2 w-2 rounded-full bg-slate-300 hover:bg-slate-400 transition-all cursor-pointer"></button>
             <button type="button" onclick="scrollTopCarousel(3)" data-dot="3" title="Cartões por Bandeira/Emissor" class="top-dot h-2 w-2 rounded-full bg-slate-300 hover:bg-slate-400 transition-all cursor-pointer"></button>
             <button type="button" onclick="scrollTopCarousel(4)" data-dot="4" title="Saldo Mensal" class="top-dot h-2 w-2 rounded-full bg-slate-300 hover:bg-slate-400 transition-all cursor-pointer"></button>
-            <button type="button" onclick="scrollTopCarousel(5)" data-dot="5" title="Entradas ASABB" class="top-dot h-2 w-2 rounded-full bg-slate-300 hover:bg-slate-400 transition-all cursor-pointer"></button>
+            <button type="button" onclick="scrollTopCarousel(5)" data-dot="5" title="Receita" class="top-dot h-2 w-2 rounded-full bg-slate-300 hover:bg-slate-400 transition-all cursor-pointer"></button>
           </div>
 
           <button type="button" onclick="stepTopCarousel(1)" title="Próximo gráfico" aria-label="Próximo gráfico"
@@ -571,6 +671,17 @@
 
     <!-- ==================== PAINÉIS EXPANSÍVEIS (OCULTOS NO INÍCIO) ==================== -->
     <div id="expanded-area" class="space-y-4">
+      <!-- Abas rápidas do menu Lançamentos -->
+      <div id="lancamentos-tabs-bar" class="hidden flex flex-wrap items-center gap-2 bg-white rounded-2xl p-2">
+        <button type="button" onclick="togglePanel('creditos')" data-ltab="creditos"
+          class="px-3.5 py-1.5 rounded-xl text-xs font-bold text-entrada hover:bg-slate-100 transition cursor-pointer">Entradas</button>
+        <button type="button" onclick="togglePanel('debitos')" data-ltab="debitos"
+          class="px-3.5 py-1.5 rounded-xl text-xs font-bold text-saida hover:bg-slate-100 transition cursor-pointer">Saídas</button>
+        <button type="button" onclick="togglePanel('extrato')" data-ltab="extrato"
+          class="px-3.5 py-1.5 rounded-xl text-xs font-bold text-slate-800 hover:bg-slate-100 transition cursor-pointer">Conta-Corrente</button>
+        <button type="button" onclick="togglePanel('patrimonio')" data-ltab="patrimonio"
+          class="px-3.5 py-1.5 rounded-xl text-xs font-bold hover:bg-slate-100 transition cursor-pointer" style="color:#0b769f;">Patrimônio</button>
+      </div>
 
       <!-- PAINEL 1: ENTRADAS -->
       <section id="panel-creditos" class="expandable-panel hidden bg-white rounded-2xl overflow-hidden">
@@ -687,6 +798,96 @@
       </section>
 
     </div>
+
+    <!-- ==================== SEÇÃO: CARTÕES DE CRÉDITO (FATURAS PDF & PARCELAMENTOS) ==================== -->
+    <section id="section-cartoes" class="hidden space-y-4 mt-4">
+      <div class="bg-white rounded-2xl p-5 space-y-4">
+        <div class="flex flex-wrap items-center justify-between gap-3">
+          <div>
+            <h2 class="text-base font-bold text-slate-900">Cartões de Crédito &mdash; Faturas em PDF</h2>
+            <p class="text-xs text-slate-500">Extraia compras parceladas da fatura em PDF para projetar automaticamente os valores somados por bandeira nos meses futuros.</p>
+          </div>
+          <button type="button" onclick="switchNavSection('dashboard')"
+            class="px-3 py-1.5 rounded-xl bg-slate-100 hover:bg-slate-200 text-xs font-bold text-slate-700 cursor-pointer">
+            &larr; Voltar ao Dashboard
+          </button>
+        </div>
+
+        <!-- Upload de Fatura PDF -->
+        <label class="flex flex-col items-center justify-center w-full p-5 rounded-2xl bg-slate-100 hover:bg-slate-200/70 transition cursor-pointer text-center">
+          <svg xmlns="http://www.w3.org/2000/svg" class="w-7 h-7 text-slate-500 mb-2" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M14 2H6a2 2 0 0 0-2 2v16a2 2 0 0 0 2 2h12a2 2 0 0 0 2-2V8z"/><polyline points="14 2 14 8 20 8"/><path d="M12 18v-6"/><path d="m9 15 3-3 3 3"/></svg>
+          <span id="pdf-file-label" class="text-sm font-bold text-slate-800">Clique para anexar a fatura do cartão (.PDF)</span>
+          <span class="text-xs text-slate-500 mt-0.5">Leitura local no navegador &middot; Identifica bandeira, vencimento e compras parceladas</span>
+          <input id="pdf-invoice-input" type="file" accept=".pdf,application/pdf" class="hidden" />
+        </label>
+
+        <!-- Prévia da Extração do PDF -->
+        <div id="pdf-preview-box" class="hidden space-y-3 pt-2">
+          <div class="flex flex-wrap items-center justify-between gap-3 bg-slate-100 rounded-xl p-3">
+            <div class="flex flex-wrap items-center gap-3 text-xs">
+              <div>
+                <span class="text-slate-500 font-semibold">Bandeira:</span>
+                <select id="pdf-brand-select" class="ml-1 px-2 py-1 rounded-lg bg-white text-xs font-bold text-slate-800">
+                  <option value="Elo">Elo</option>
+                  <option value="Visa">Visa</option>
+                  <option value="Mastercard">Mastercard</option>
+                  <option value="Amex">Amex</option>
+                  <option value="Cartão">Outro Cartão</option>
+                </select>
+              </div>
+              <div>
+                <span class="text-slate-500 font-semibold">Mês da Fatura:</span>
+                <input id="pdf-ref-month" type="month" class="ml-1 px-2 py-1 rounded-lg bg-white text-xs font-bold text-slate-800" />
+              </div>
+            </div>
+            <div id="pdf-preview-summary" class="text-xs font-bold text-slate-700 tabular-nums"></div>
+          </div>
+
+          <div class="overflow-x-auto max-h-[320px] overflow-y-auto rounded-xl bg-slate-50">
+            <table class="w-full text-xs text-left">
+              <thead class="bg-slate-100 text-slate-500 uppercase sticky top-0">
+                <tr>
+                  <th class="px-3 py-2 w-8"></th>
+                  <th class="px-2 py-2">Descrição</th>
+                  <th class="px-2 py-2 text-center">Parcela</th>
+                  <th class="px-2 py-2 text-center">Restantes</th>
+                  <th class="px-3 py-2 text-right">Valor</th>
+                </tr>
+              </thead>
+              <tbody id="pdf-preview-tbody" class="divide-y divide-slate-200/70"></tbody>
+            </table>
+          </div>
+
+          <div class="flex justify-end gap-2">
+            <button type="button" id="btn-cancel-pdf-preview"
+              class="px-4 py-2 rounded-xl bg-slate-100 hover:bg-slate-200 text-slate-700 text-xs font-bold cursor-pointer">
+              Cancelar
+            </button>
+            <button type="button" id="btn-save-pdf-installments"
+              class="px-4 py-2 rounded-xl bg-slate-900 hover:bg-slate-800 text-white text-xs font-bold cursor-pointer">
+              Projetar Prestações nos Meses Futuros
+            </button>
+          </div>
+        </div>
+      </div>
+
+      <!-- Lista de Prestações Individualizadas (visível apenas neste menu) -->
+      <div class="bg-white rounded-2xl p-5 space-y-3">
+        <div class="flex flex-wrap items-center justify-between gap-2">
+          <div>
+            <h3 class="text-sm font-bold text-slate-900 uppercase">Prestações Vincendas Individualizadas</h3>
+            <p class="text-xs text-slate-500">Detalhamento por compra (no extrato de conta-corrente aparece apenas o total somado por bandeira)</p>
+          </div>
+          <button type="button" id="btn-clear-all-card-installments"
+            class="px-3 py-1.5 rounded-xl bg-rose-50 hover:bg-rose-100 text-rose-700 text-xs font-bold cursor-pointer">
+            Limpar projeções
+          </button>
+        </div>
+        <div id="cards-installments-list" class="space-y-3"></div>
+      </div>
+    </section>
+
+    </main>
   </div>
 
   <!-- ==================== MODAL: NOVO LANÇAMENTO ==================== -->
@@ -1483,6 +1684,8 @@
         appEl.classList.remove('hidden');
         document.getElementById('user-email-label').textContent = session.user.email;
         document.getElementById('month-display').textContent = formatMonthShort(currentMonth);
+        const sbMonth = document.getElementById('sidebar-month-label');
+        if (sbMonth) sbMonth.textContent = formatMonthShort(currentMonth);
         loadCategorias();
         loadMonthData(currentMonth);
         setTimeout(initInfiniteCarouselPosition, 60);
@@ -1550,6 +1753,8 @@
     async function loadMonthData(ym) {
       currentMonth = ym;
       document.getElementById('month-display').textContent = formatMonthShort(ym);
+      const sbMonth = document.getElementById('sidebar-month-label');
+      if (sbMonth) sbMonth.textContent = formatMonthShort(ym);
       clearSelectionMode(false);
 
       try {
@@ -1869,11 +2074,59 @@
           }
         }
 
+        let extraUpdated = 0;
+        const descRef = (descricao || prev.descricao || '').trim();
+        const descKey = normalizeDescKey(descRef);
+        if (prev.categoria !== categoria && descKey) {
+          const year = String(prev.ano_mes || currentMonth).slice(0, 4);
+          try {
+            const { data: yearRows, error: yearErr } = await supabaseClient
+              .from('lancamentos')
+              .select('id, ano_mes, tipo, descricao, categoria')
+              .like('ano_mes', `${year}-%`)
+              .eq('tipo', tipo);
+
+            if (!yearErr && yearRows && yearRows.length) {
+              const matchingIds = yearRows
+                .filter(r =>
+                  String(r.id) !== String(prev.id) &&
+                  r.ano_mes !== (prev.ano_mes || currentMonth) &&
+                  normalizeDescKey(r.descricao) === descKey &&
+                  r.categoria !== categoria
+                )
+                .map(r => r.id);
+
+              if (matchingIds.length > 0) {
+                const replicar = confirm(
+                  `Foram encontrados ${matchingIds.length} lançamento(s) idêntico(s) ("${descRef}") nos demais meses de ${year}.\n\n` +
+                  `Deseja alterar a categoria de todos eles também para "${categoria}"?`
+                );
+                if (replicar) {
+                  const { error: bulkUpdErr } = await supabaseClient
+                    .from('lancamentos')
+                    .update({ categoria })
+                    .in('id', matchingIds);
+                  if (!bulkUpdErr) {
+                    extraUpdated = matchingIds.length;
+                  } else {
+                    showToast('Erro ao replicar categoria: ' + bulkUpdErr.message);
+                  }
+                }
+              }
+            }
+          } catch (propErr) {
+            console.warn('Erro ao verificar lançamentos idênticos no ano:', propErr);
+          }
+        }
+
         editingLancamento = null;
         e.target.reset();
         document.getElementById('lanc-atualizar-saldo').checked = true;
         closeModal('modal-lancamento');
-        showToast('Lançamento atualizado!');
+        showToast(extraUpdated > 0
+          ? `Categoria atualizada neste e em mais ${extraUpdated} lançamento(s) de ${String(prev.ano_mes || currentMonth).slice(0, 4)}!`
+          : 'Lançamento atualizado!'
+        );
         loadMonthData(currentMonth);
         return;
       }
@@ -2095,7 +2348,7 @@
       loadMonthData(ym);
     };
 
-    function openSquareMonthPicker() {
+    window.openSquareMonthPicker = function openSquareMonthPicker() {
       pickerYear = Number(currentMonth.split('-')[0]);
       renderSquareMonthPicker();
       document.getElementById('modal-month-picker').classList.remove('hidden');
@@ -2420,6 +2673,62 @@
       return false;
     }
 
+    function normalizeDescKey(desc) {
+      return String(desc || '')
+        .toUpperCase()
+        .normalize('NFD')
+        .replace(/[\u0300-\u036f]/g, '')
+        .replace(/\s+/g, ' ')
+        .trim();
+    }
+
+    async function applyHistoricalCategories(items) {
+      if (!supabaseClient || !items || !items.length) return 0;
+      try {
+        const { data, error } = await supabaseClient
+          .from('lancamentos')
+          .select('tipo, descricao, categoria, ano_mes, created_at')
+          .order('ano_mes', { ascending: false })
+          .order('created_at', { ascending: false })
+          .limit(3000);
+
+        if (error || !data) return 0;
+
+        // Mapa (tipo|descrição normalizada) -> categoria mais recente utilizada no passado
+        const histMap = new Map();
+        for (const r of data) {
+          const dKey = normalizeDescKey(r.descricao);
+          if (!dKey || !r.categoria) continue;
+          const mapKey = `${r.tipo}|${dKey}`;
+          if (!histMap.has(mapKey)) {
+            histMap.set(mapKey, r.categoria);
+          }
+        }
+
+        let matched = 0;
+        items.forEach(item => {
+          const dKey = normalizeDescKey(item.descricao);
+          if (!dKey) return;
+          const mapKey = `${item.tipo}|${dKey}`;
+          if (histMap.has(mapKey)) {
+            const histCat = histMap.get(mapKey);
+            item.categoria = histCat;
+            item.fromHistory = true;
+            // Garante que a categoria histórica exista na lista do select
+            if (categoriasCache[item.tipo] && !categoriasCache[item.tipo].includes(histCat)) {
+              categoriasCache[item.tipo].push(histCat);
+              categoriasCache[item.tipo].sort((a, b) => a.localeCompare(b, 'pt-BR'));
+            }
+            matched++;
+          }
+        });
+        return matched;
+      } catch (err) {
+        console.warn('Falha ao buscar histórico de categorias:', err?.message || err);
+        return 0;
+      }
+    }
+
     function guessCategoria(desc, tipo) {
       const d = (desc || '').toUpperCase().normalize('NFD').replace(/[\u0300-\u036f]/g, '');
       if (tipo === 'credito') {
@@ -2652,6 +2961,11 @@
         return;
       }
 
+      const histMatched = await applyHistoricalCategories(importedItems);
+      if (histMatched > 0) {
+        showToast(`${histMatched} categoria(s) replicada(s) do histórico.`);
+      }
+
       const uniqueMonthsInFile = [...new Set(importedItems.map(i => i.ano_mes))];
       const monthsLabel = uniqueMonthsInFile.map(formatMonthShort).join(', ');
       const zerarAntes = confirm(
@@ -2803,6 +3117,27 @@
             .delete()
             .in('ano_mes', uniqueMonths);
           if (delErr) throw delErr;
+        }
+
+        // Se o extrato importado contém pagamento de fatura de cartão, remove automaticamente
+        // os lançamentos futuros projetados ("... - Compras parceladas (xx/xx)") do respectivo mês para evitar duplicidade
+        if (!shouldZero) {
+          const monthsWithCardPayment = [...new Set(
+            selected
+              .filter(i => i.tipo === 'debito' && (
+                String(i.categoria || '').toLowerCase().normalize('NFD').replace(/[\u0300-\u036f]/g, '').includes('carta') ||
+                /CARTAO|OUROCARD|FATURA|VISA|\bELO\b|MASTERCARD/.test(normalizeDescKey(i.descricao))
+              ))
+              .map(i => i.ano_mes)
+          )];
+          for (const ymCard of monthsWithCardPayment) {
+            await supabaseClient
+              .from('lancamentos')
+              .delete()
+              .eq('ano_mes', ymCard)
+              .eq('categoria', 'Cartões')
+              .ilike('descricao', '%- Compras parceladas (%');
+          }
         }
 
         const rows = selected.map(i => ({
@@ -3128,7 +3463,17 @@
       const cloneEnd = document.getElementById('clone-card-end');
       try {
         if (cAsabb && imgStart) imgStart.src = cAsabb.toDataURL('image/png');
-        if (srcProj && cloneEnd) cloneEnd.innerHTML = srcProj.innerHTML.replace(/\bid="[^"]*"/g, '');
+        if (srcProj && cloneEnd) {
+          cloneEnd.innerHTML = srcProj.innerHTML.replace(/\bid="[^"]*"/g, '');
+          const srcCanvas = document.getElementById('chart-patrimonio-arc');
+          const cloneCanvas = cloneEnd.querySelector('canvas');
+          if (srcCanvas && cloneCanvas) {
+            const img = document.createElement('img');
+            img.src = srcCanvas.toDataURL('image/png');
+            img.className = 'w-full h-full object-contain';
+            cloneCanvas.replaceWith(img);
+          }
+        }
       } catch (_) {}
     }
 
@@ -3170,50 +3515,302 @@
       }
     }
 
-    function enableChartHoverTooltip(canvas, chart) {
+    // Plugin visual estilo "Monthly earnings": linhas verticais tracejadas + marcador bullseye branco/cor + rótulo flutuante
+    const modernLinePlugin = {
+      id: 'modernLineStyle',
+      beforeDatasetsDraw(chart) {
+        const { ctx, chartArea } = chart;
+        if (!chartArea) return;
+        const count = chart.data.labels ? chart.data.labels.length : 0;
+        if (!count) return;
+
+        const activeIdx = (typeof chart.__hoverIdx === 'number' && chart.__hoverIdx >= 0)
+          ? chart.__hoverIdx
+          : (typeof chart.__selectedIdx === 'number' && chart.__selectedIdx >= 0
+              ? chart.__selectedIdx
+              : (typeof chart.__defaultIdx === 'number' ? chart.__defaultIdx : -1));
+
+        ctx.save();
+        for (let i = 0; i < count; i++) {
+          let topY = null;
+          let ptX = null;
+          chart.data.datasets.forEach((ds, dsIdx) => {
+            if (!chart.isDatasetVisible(dsIdx)) return;
+            const meta = chart.getDatasetMeta(dsIdx);
+            const pt = meta.data && meta.data[i];
+            const rawVal = ds.data && ds.data[i];
+            if (!pt || rawVal === null || rawVal === undefined || isNaN(rawVal)) return;
+            if (topY === null || pt.y < topY) {
+              topY = pt.y;
+              ptX = pt.x;
+            }
+          });
+          if (ptX !== null && topY !== null) {
+            const isSelected = i === activeIdx;
+            ctx.strokeStyle = isSelected ? 'rgba(51, 65, 85, 0.55)' : 'rgba(148, 163, 184, 0.28)';
+            ctx.lineWidth = isSelected ? 1.25 : 1;
+            ctx.setLineDash([4, 4]);
+            ctx.beginPath();
+            ctx.moveTo(ptX, topY);
+            ctx.lineTo(ptX, chartArea.bottom);
+            ctx.stroke();
+          }
+        }
+        ctx.restore();
+      },
+      afterDatasetsDraw(chart) {
+        const { ctx, chartArea } = chart;
+        if (!chartArea) return;
+        const activeIdx = (typeof chart.__hoverIdx === 'number' && chart.__hoverIdx >= 0)
+          ? chart.__hoverIdx
+          : (typeof chart.__selectedIdx === 'number' && chart.__selectedIdx >= 0
+              ? chart.__selectedIdx
+              : (typeof chart.__defaultIdx === 'number' ? chart.__defaultIdx : -1));
+        if (activeIdx < 0) return;
+
+        const visibleCount = chart.data.datasets.filter((_, idx) => chart.isDatasetVisible(idx)).length;
+
+        ctx.save();
+        chart.data.datasets.forEach((ds, dsIdx) => {
+          if (!chart.isDatasetVisible(dsIdx)) return;
+          const meta = chart.getDatasetMeta(dsIdx);
+          const pt = meta.data && meta.data[activeIdx];
+          const rawVal = ds.data && ds.data[activeIdx];
+          if (!pt || rawVal === null || rawVal === undefined || isNaN(rawVal)) return;
+
+          const col = ds.borderColor || '#1e293b';
+
+          // Halo branco externo
+          ctx.beginPath();
+          ctx.arc(pt.x, pt.y, 8.5, 0, Math.PI * 2);
+          ctx.fillStyle = '#ffffff';
+          ctx.fill();
+
+          // Ponto interno preenchido na cor da linha
+          ctx.beginPath();
+          ctx.arc(pt.x, pt.y, 4, 0, Math.PI * 2);
+          ctx.fillStyle = col;
+          ctx.fill();
+
+          // Em gráficos de linha única, exibe pop-up com fundo branco opaco acima do marcador (estilo referência)
+          if (visibleCount === 1) {
+            const monthText = (chart.data.labels && chart.data.labels[activeIdx]) ? String(chart.data.labels[activeIdx]) : '';
+            const valText = brl(rawVal);
+
+            ctx.font = '600 11px "Trebuchet MS", sans-serif';
+            const monthW = ctx.measureText(monthText).width;
+            ctx.font = '700 13px "Trebuchet MS", sans-serif';
+            const valW = ctx.measureText(valText).width;
+
+            const padX = 12;
+            const padY = 7;
+            const boxW = Math.max(monthW, valW) + padX * 2;
+            const boxH = monthText ? 42 : 28;
+            const radius = 10;
+
+            const boxX = Math.max(chartArea.left + 2, Math.min(chartArea.right - boxW - 2, pt.x - boxW / 2));
+            const boxY = Math.max(chartArea.top + 2, pt.y - boxH - 14);
+
+            // Caixa branca opaca com borda suave
+            ctx.beginPath();
+            if (typeof ctx.roundRect === 'function') {
+              ctx.roundRect(boxX, boxY, boxW, boxH, radius);
+            } else {
+              ctx.rect(boxX, boxY, boxW, boxH);
+            }
+            ctx.fillStyle = '#ffffff';
+            ctx.fill();
+            ctx.strokeStyle = '#e2e8f0';
+            ctx.lineWidth = 1;
+            ctx.stroke();
+
+            ctx.textAlign = 'left';
+            ctx.textBaseline = 'top';
+            if (monthText) {
+              ctx.font = '600 11px "Trebuchet MS", sans-serif';
+              ctx.fillStyle = '#334155';
+              ctx.fillText(monthText, boxX + padX, boxY + padY);
+              ctx.font = '700 13px "Trebuchet MS", sans-serif';
+              ctx.fillStyle = '#0f172a';
+              ctx.fillText(valText, boxX + padX, boxY + padY + 15);
+            } else {
+              ctx.font = '700 13px "Trebuchet MS", sans-serif';
+              ctx.fillStyle = '#0f172a';
+              ctx.fillText(valText, boxX + padX, boxY + padY);
+            }
+          }
+        });
+        ctx.restore();
+      }
+    };
+
+    function makeLineGradient(hexColor, alphaTop = 0.28) {
+      return (context) => {
+        const { ctx, chartArea } = context.chart;
+        if (!chartArea) return 'transparent';
+        const hex = String(hexColor || '#0b769f').replace('#', '');
+        const r = parseInt(hex.substring(0, 2), 16) || 0;
+        const g = parseInt(hex.substring(2, 4), 16) || 0;
+        const b = parseInt(hex.substring(4, 6), 16) || 0;
+        const grad = ctx.createLinearGradient(0, chartArea.top, 0, chartArea.bottom);
+        grad.addColorStop(0, `rgba(${r}, ${g}, ${b}, ${alphaTop})`);
+        grad.addColorStop(0.32, `rgba(${r}, ${g}, ${b}, ${(alphaTop * 0.28).toFixed(3)})`);
+        grad.addColorStop(0.62, `rgba(${r}, ${g}, ${b}, 0)`);
+        grad.addColorStop(1, `rgba(${r}, ${g}, ${b}, 0)`);
+        return grad;
+      };
+    }
+
+    function getModernLineScales(hasRightAxis = false) {
+      const scales = {
+        x: {
+          grid: { display: false },
+          border: { display: false },
+          ticks: {
+            padding: 8,
+            color: (ctx) => {
+              const ch = ctx.chart;
+              const activeIdx = (typeof ch.__hoverIdx === 'number' && ch.__hoverIdx >= 0)
+                ? ch.__hoverIdx
+                : (typeof ch.__selectedIdx === 'number' && ch.__selectedIdx >= 0 ? ch.__selectedIdx : ch.__defaultIdx);
+              return ctx.index === activeIdx ? '#334155' : '#94a3b8';
+            },
+            font: (ctx) => {
+              const ch = ctx.chart;
+              const activeIdx = (typeof ch.__hoverIdx === 'number' && ch.__hoverIdx >= 0)
+                ? ch.__hoverIdx
+                : (typeof ch.__selectedIdx === 'number' && ch.__selectedIdx >= 0 ? ch.__selectedIdx : ch.__defaultIdx);
+              return { size: 11, weight: ctx.index === activeIdx ? '600' : '400' };
+            }
+          }
+        },
+        y: {
+          display: false,
+          beginAtZero: true,
+          grace: '22%'
+        }
+      };
+      if (hasRightAxis) {
+        scales.y1 = {
+          type: 'linear',
+          display: false,
+          grace: '22%'
+        };
+      }
+      return scales;
+    }
+
+    function enableChartHoverTooltip(canvas, chart, defaultIdx = -1) {
       if (!canvas || !chart) return;
+      canvas.style.cursor = 'pointer';
+      chart.__defaultIdx = defaultIdx;
+      chart.__selectedIdx = defaultIdx;
+      chart.__hoverIdx = -1;
       let lastIdx = -1;
+
+      const resolveMonthIdx = (e) => {
+        const els = chart.getElementsAtEventForMode(e, 'index', { intersect: false }, true);
+        if (els && els.length) return els[0].index;
+        const xScale = chart.scales && chart.scales.x;
+        const labels = chart.data && chart.data.labels;
+        if (!xScale || !labels || !labels.length) return -1;
+        const rect = canvas.getBoundingClientRect();
+        const x = e.clientX - rect.left;
+        let bestIdx = -1;
+        let bestDist = Infinity;
+        for (let i = 0; i < labels.length; i++) {
+          const px = xScale.getPixelForValue(i);
+          const d = Math.abs(px - x);
+          if (d < bestDist) {
+            bestDist = d;
+            bestIdx = i;
+          }
+        }
+        return bestIdx;
+      };
+
+      const applyActiveMonth = (idx, showTooltip = true) => {
+        if (idx < 0) {
+          chart.setActiveElements([]);
+          if (chart.tooltip) chart.tooltip.setActiveElements([], { x: 0, y: 0 });
+          chart.update('none');
+          return;
+        }
+        const active = [];
+        let anchorX = 0;
+        let anchorY = 0;
+        chart.data.datasets.forEach((ds, dsIdx) => {
+          if (!chart.isDatasetVisible(dsIdx)) return;
+          const meta = chart.getDatasetMeta(dsIdx);
+          const pt = meta.data && meta.data[idx];
+          const val = ds.data && ds.data[idx];
+          if (pt && val !== null && val !== undefined && !isNaN(val)) {
+            active.push({ datasetIndex: dsIdx, index: idx });
+            if (!anchorX && !anchorY) {
+              anchorX = pt.x;
+              anchorY = pt.y;
+            }
+          }
+        });
+        chart.setActiveElements(active);
+        if (showTooltip && chart.tooltip) {
+          chart.tooltip.setActiveElements(active, { x: anchorX, y: anchorY });
+        }
+        chart.update('none');
+      };
 
       const onPointerMove = (e) => {
         if (e.pointerType === 'touch') return;
-        const els = chart.getElementsAtEventForMode(e, 'index', { intersect: false }, true);
-        if (els && els.length) {
-          const idx = els[0].index;
+        const idx = resolveMonthIdx(e);
+        if (idx >= 0) {
           if (idx !== lastIdx) {
             lastIdx = idx;
-            const active = els.map(el => ({ datasetIndex: el.datasetIndex, index: el.index }));
-            chart.setActiveElements(active);
-            chart.tooltip.setActiveElements(active, { x: e.offsetX, y: e.offsetY });
-            chart.update('none');
+            chart.__hoverIdx = idx;
+            applyActiveMonth(idx, true);
           }
         } else if (lastIdx !== -1) {
           lastIdx = -1;
-          chart.setActiveElements([]);
-          chart.tooltip.setActiveElements([], { x: 0, y: 0 });
-          chart.update('none');
+          chart.__hoverIdx = -1;
+          applyActiveMonth(chart.__selectedIdx, chart.__userPinned);
         }
       };
 
       const onPointerLeave = () => {
-        if (lastIdx !== -1) {
-          lastIdx = -1;
-          chart.setActiveElements([]);
-          chart.tooltip.setActiveElements([], { x: 0, y: 0 });
-          chart.update('none');
+        lastIdx = -1;
+        chart.__hoverIdx = -1;
+        requestAnimationFrame(() => {
+          if (chart.ctx) {
+            applyActiveMonth(chart.__selectedIdx, Boolean(chart.__userPinned));
+          }
+        });
+      };
+
+      const onClick = (e) => {
+        const idx = resolveMonthIdx(e);
+        if (idx >= 0) {
+          chart.__selectedIdx = idx;
+          chart.__hoverIdx = -1;
+          chart.__userPinned = true;
+          lastIdx = idx;
+          requestAnimationFrame(() => {
+            if (chart.ctx) applyActiveMonth(idx, true);
+          });
         }
       };
 
       canvas.addEventListener('pointermove', onPointerMove);
       canvas.addEventListener('pointerleave', onPointerLeave);
+      canvas.addEventListener('click', onClick);
       chart.__cleanupHover = () => {
         canvas.removeEventListener('pointermove', onPointerMove);
         canvas.removeEventListener('pointerleave', onPointerLeave);
+        canvas.removeEventListener('click', onClick);
       };
     }
 
     function extractCardIssuer(desc) {
       const raw = String(desc || '').trim();
-      if (!raw) return 'Outros Cartões';
+      if (!raw) return null;
       const u = raw.toUpperCase().normalize('NFD').replace(/[\u0300-\u036f]/g, '');
       if (/VISA/.test(u)) return 'Visa';
       if (/MASTER/.test(u)) return 'Mastercard';
@@ -3229,6 +3826,10 @@
       if (/XP\b/.test(u)) return 'XP';
       if (/BTG/.test(u)) return 'BTG';
       if (/CAIXA/.test(u)) return 'Caixa';
+      // Ignora descrições genéricas de pagamento com cartão de crédito no gráfico por bandeira/emissor
+      if (/PAGAMENTO\s+(COM|DE|DO)?\s*CARTAO|PGTO\.?\s*(COM|DE|DO)?\s*CARTAO|CARTAO\s+DE\s+CREDITO/.test(u)) {
+        return null;
+      }
       return raw.slice(0, 22);
     }
 
@@ -3240,7 +3841,7 @@
         const [mesesRes, lancRes, invRes] = await Promise.all([
           supabaseClient.from('meses').select('ano_mes, saldo_conta').like('ano_mes', `${year}-%`),
           supabaseClient.from('lancamentos').select('ano_mes, tipo, categoria, descricao, valor').like('ano_mes', `${year}-%`),
-          supabaseClient.from('investimentos').select('ano_mes, valor').like('ano_mes', `${year}-%`)
+          supabaseClient.from('investimentos').select('ano_mes, nome, classe, valor').like('ano_mes', `${year}-%`)
         ]);
 
         if (mesesRes.error) throw mesesRes.error;
@@ -3257,6 +3858,7 @@
         const cartoesTotalArr = Array(12).fill(0);
         const cartoesPorEmissor = {};
         const asabbArr = Array(12).fill(0);
+        const salarioArr = Array(12).fill(0);
 
         (mesesRes.data || []).forEach(r => {
           const m = parseInt(r.ano_mes.split('-')[1], 10) - 1;
@@ -3279,13 +3881,18 @@
             if (catNorm.includes('asabb')) {
               asabbArr[m] += v;
             }
+            if (catNorm.includes('salario')) {
+              salarioArr[m] += v;
+            }
           } else if (r.tipo === 'debito') {
             saidasArr[m] += v;
             if (catNorm.includes('cartao') || catNorm.includes('cartoes')) {
               cartoesTotalArr[m] += v;
               const issuer = extractCardIssuer(r.descricao);
-              if (!cartoesPorEmissor[issuer]) cartoesPorEmissor[issuer] = Array(12).fill(0);
-              cartoesPorEmissor[issuer][m] += v;
+              if (issuer) {
+                if (!cartoesPorEmissor[issuer]) cartoesPorEmissor[issuer] = Array(12).fill(0);
+                cartoesPorEmissor[issuer][m] += v;
+              }
             }
           }
         });
@@ -3313,16 +3920,16 @@
         const baseScales = {
           x: {
             grid: { display: false },
-            ticks: { font: { size: 11 }, color: '#64748b' }
+            ticks: { font: { size: 11 }, color: '#334155' }
           },
           y: {
             beginAtZero: true,
             grid: { color: 'rgba(148, 163, 184, 0.18)' },
-            ticks: { font: { size: 10 }, color: '#64748b', callback: compactBRL }
+            ticks: { font: { size: 10 }, color: '#334155', callback: compactBRL }
           }
         };
 
-        // ---- CARD 1 (NOVO): PATRIMÔNIO PROJETADO PARA O FINAL DO ANO ----
+        // ---- CARD 1: PATRIMÔNIO PROJETADO (ARCO SEMICIRCULAR SEGMENTADO) ----
         {
           const [selY, selM] = currentMonth.split('-').map(Number);
           const now = new Date();
@@ -3330,6 +3937,8 @@
             ? (selM - 1)
             : (String(now.getFullYear()) === String(year) ? now.getMonth() : 11);
 
+          const baseYmStr = `${year}-${String(baseIdx + 1).padStart(2, '0')}`;
+          const saldoBase = Math.max(0, saldoContaArr[baseIdx] || 0);
           const patrimonioBase = (saldoContaArr[baseIdx] || 0) + (investArr[baseIdx] || 0);
           let entradasFut = 0;
           let saidasFut = 0;
@@ -3341,39 +3950,121 @@
           const patrimonioProjetado = patrimonioBase + deltaFuturo;
 
           const elFinal = document.getElementById('proj-valor-final');
-          const elBase = document.getElementById('proj-base-atual');
-          const elEnt = document.getElementById('proj-entradas-fut');
-          const elSai = document.getElementById('proj-saidas-fut');
-          const elPill = document.getElementById('proj-delta-pill');
+          const elPct = document.getElementById('proj-pct-inline');
+          const elDeltaNom = document.getElementById('proj-delta-nominal');
           const elSub = document.getElementById('proj-subtitle');
+          const elLegend = document.getElementById('proj-arc-legend');
 
           if (elFinal) elFinal.textContent = fmtNum(patrimonioProjetado);
-          if (elBase) elBase.textContent = fmtNum(patrimonioBase);
-          if (elEnt) elEnt.textContent = `+${fmtNum(entradasFut)}`;
-          if (elSai) elSai.textContent = `-${fmtNum(saidasFut)}`;
-          if (elSub) {
-            const baseLbl = `${MONTH_ABBR[baseIdx]}/${year}`;
-            elSub.textContent = baseIdx < 11
-              ? `Base ${baseLbl} + lançamentos futuros até dez/${year}`
-              : `Posição consolidada em dez/${year}`;
-          }
-          if (elPill) {
-            if (entradasFut === 0 && saidasFut === 0) {
-              elPill.textContent = 'Sem lançamentos futuros';
-              elPill.style.color = '#475569';
+          const sign = deltaFuturo >= 0 ? '+' : '-';
+          const deltaColor = deltaFuturo < 0 ? '#ff2100' : '#00b050';
+
+          if (elPct) {
+            if (patrimonioBase > 0 && (entradasFut !== 0 || saidasFut !== 0)) {
+              const pctVal = Math.abs((deltaFuturo / patrimonioBase) * 100).toLocaleString('pt-BR', { minimumFractionDigits: 2, maximumFractionDigits: 2 });
+              elPct.textContent = `${sign}${pctVal}%`;
+              elPct.style.color = deltaColor;
             } else {
-              const sign = deltaFuturo >= 0 ? '+' : '-';
-              const absVal = fmtNum(Math.abs(deltaFuturo));
-              const pctTxt = patrimonioBase > 0
-                ? `${sign}${Math.abs((deltaFuturo / patrimonioBase) * 100).toLocaleString('pt-BR', { minimumFractionDigits: 1, maximumFractionDigits: 1 })}%`
-                : '';
-              elPill.innerHTML = pctTxt
-                ? `<span>${sign}${absVal}</span><span>${pctTxt}</span>`
-                : `<span>${sign}${absVal}</span>`;
-              elPill.style.color = deltaFuturo < 0 ? '#ff2100' : '#00b050';
+              elPct.textContent = '0,00%';
+              elPct.style.color = '#334155';
             }
           }
+          if (elSub) {
+            elSub.textContent = baseIdx < 11 ? 'Projeção' : 'Consolidado';
+          }
+          if (elDeltaNom) {
+            elDeltaNom.textContent = `${sign}${fmtNum(Math.abs(deltaFuturo))}`;
+            elDeltaNom.style.color = (entradasFut === 0 && saidasFut === 0) ? '#334155' : deltaColor;
+          }
+
+          const elBreakdown = document.getElementById('proj-flow-breakdown');
+          if (elBreakdown) {
+            elBreakdown.innerHTML =
+              `<span style="color: #00b050;">Entradas: +${fmtNum(entradasFut)}</span>` +
+              `<span style="color: #ff2100;">Saídas: -${fmtNum(saidasFut)}</span>`;
+          }
+
+          // Monta segmentos do arco por cada investimento individual do mês base + conta + projeção separada de Entradas e Saídas
+          const segMap = {};
+          if (saldoBase > 0) segMap['Conta'] = saldoBase;
+          (invRes.data || []).forEach(r => {
+            if (r.ano_mes === baseYmStr && Number(r.valor) > 0) {
+              const ativoNome = String(r.nome || r.classe || 'Outros').trim();
+              segMap[ativoNome] = (segMap[ativoNome] || 0) + Number(r.valor);
+            }
+          });
+          if (entradasFut > 0) segMap['Entradas (Proj.)'] = entradasFut;
+          if (saidasFut > 0) segMap['Saídas (Proj.)'] = saidasFut;
+
+          let segLabels = Object.keys(segMap);
+          let segValues = segLabels.map(k => segMap[k]);
+          if (!segLabels.length) {
+            segLabels = ['Sem saldo'];
+            segValues = [1];
+          }
+
+          // Paleta dos ativos (reservando #00b050 exclusivamente para Entradas e #ff2100 para Saídas)
+          const arcPalette = [
+            '#38e4c5', '#73c7ff', '#fde068', '#a38bfa', '#0b769f',
+            '#fb923c', '#f472b6', '#2dd4bf', '#60a5fa', '#c084fc', '#facc15'
+          ];
+          let assetColorIdx = 0;
+          const segColors = segLabels[0] === 'Sem saldo'
+            ? ['#cbd5e1']
+            : segLabels.map((lbl) => {
+                if (lbl === 'Entradas (Proj.)') return '#00b050';
+                if (lbl === 'Saídas (Proj.)') return '#ff2100';
+                return arcPalette[(assetColorIdx++) % arcPalette.length];
+              });
+
+          if (elLegend) {
+            elLegend.innerHTML = segLabels.map((lbl, idx) =>
+              `<span class="inline-flex items-center gap-1.5"><span class="w-2.5 h-2.5 rounded-full inline-block" style="background:${segColors[idx]};"></span><span>${escapeHtml(lbl)}</span></span>`
+            ).join('');
+          }
+
+          const cArc = document.getElementById('chart-patrimonio-arc');
+          if (cArc) {
+            destroyChart('patrimonioArc');
+            chartInstances.patrimonioArc = new Chart(cArc.getContext('2d'), {
+              type: 'doughnut',
+              data: {
+                labels: segLabels,
+                datasets: [{
+                  data: segValues,
+                  backgroundColor: segColors,
+                  borderWidth: 0,
+                  borderRadius: 20,
+                  spacing: 6,
+                  hoverOffset: 3
+                }]
+              },
+              options: {
+                responsive: true,
+                maintainAspectRatio: false,
+                rotation: -90,
+                circumference: 180,
+                cutout: '84%',
+                plugins: {
+                  legend: { display: false },
+                  tooltip: {
+                    enabled: segLabels[0] !== 'Sem saldo',
+                    callbacks: {
+                      label: (ctx) => {
+                        if (ctx.label === 'Entradas (Proj.)') return `${ctx.label}: +${brl(ctx.parsed)}`;
+                        if (ctx.label === 'Saídas (Proj.)') return `${ctx.label}: -${brl(ctx.parsed)}`;
+                        return `${ctx.label}: ${brl(ctx.parsed)}`;
+                      }
+                    }
+                  }
+                }
+              }
+            });
+          }
         }
+
+        const [activeSelY, activeSelM] = currentMonth.split('-').map(Number);
+        const defaultMonthIdx = (String(activeSelY) === String(year)) ? (activeSelM - 1) : 11;
 
         // ---- CARD 2: EVOLUÇÃO GERAL (Entradas #00b050, Saídas #ff2100, Patrimônio #0b769f) ----
         const cGeral = document.getElementById('chart-geral');
@@ -3381,6 +4072,7 @@
           destroyChart('geral');
           chartInstances.geral = new Chart(cGeral.getContext('2d'), {
             type: 'line',
+            plugins: [modernLinePlugin],
             data: {
               labels,
               datasets: [
@@ -3388,48 +4080,45 @@
                   label: 'Entradas',
                   data: entradasArr,
                   borderColor: '#00b050',
-                  backgroundColor: 'rgba(0, 176, 80, 0.12)',
-                  pointStyle: 'circle',
-                  pointBorderWidth: 0,
-                  pointBackgroundColor: '#00b050',
-                  pointBorderColor: '#00b050',
-                  borderWidth: 2.3,
-                  pointRadius: 4.5,
-                  pointHoverRadius: 6,
-                  pointHitRadius: 18,
-                  tension: 0.3,
+                  backgroundColor: makeLineGradient('#00b050', 0.24),
+                  borderWidth: 1.8,
+                  borderCapStyle: 'round',
+                  borderJoinStyle: 'round',
+                  fill: 'origin',
+                  pointRadius: 0,
+                  pointHoverRadius: 0,
+                  pointHitRadius: 20,
+                  tension: 0.45,
                   yAxisID: 'y'
                 },
                 {
                   label: 'Saídas',
                   data: saidasArr,
                   borderColor: '#ff2100',
-                  backgroundColor: 'rgba(255, 33, 0, 0.12)',
-                  pointStyle: 'circle',
-                  pointBorderWidth: 0,
-                  pointBackgroundColor: '#ff2100',
-                  pointBorderColor: '#ff2100',
-                  borderWidth: 2.3,
-                  pointRadius: 4.5,
-                  pointHoverRadius: 6,
-                  pointHitRadius: 18,
-                  tension: 0.3,
+                  backgroundColor: makeLineGradient('#ff2100', 0.22),
+                  borderWidth: 1.8,
+                  borderCapStyle: 'round',
+                  borderJoinStyle: 'round',
+                  fill: 'origin',
+                  pointRadius: 0,
+                  pointHoverRadius: 0,
+                  pointHitRadius: 20,
+                  tension: 0.45,
                   yAxisID: 'y'
                 },
                 {
                   label: 'Patrimônio Acumulado',
                   data: patrimonioArr,
                   borderColor: '#0b769f',
-                  backgroundColor: 'rgba(11, 118, 159, 0.12)',
-                  pointStyle: 'circle',
-                  pointBorderWidth: 0,
-                  pointBackgroundColor: '#0b769f',
-                  pointBorderColor: '#0b769f',
-                  borderWidth: 2.6,
-                  pointRadius: 4.5,
-                  pointHoverRadius: 6,
-                  pointHitRadius: 18,
-                  tension: 0.3,
+                  backgroundColor: makeLineGradient('#0b769f', 0.24),
+                  borderWidth: 1.8,
+                  borderCapStyle: 'round',
+                  borderJoinStyle: 'round',
+                  fill: 'origin',
+                  pointRadius: 0,
+                  pointHoverRadius: 0,
+                  pointHitRadius: 20,
+                  tension: 0.45,
                   spanGaps: true,
                   yAxisID: 'y1'
                 }
@@ -3438,65 +4127,59 @@
             options: {
               responsive: true,
               maintainAspectRatio: false,
+              layout: { padding: { top: 14, left: 6, right: 6, bottom: 2 } },
               interaction: { mode: 'index', intersect: false },
               hover: { mode: 'index', intersect: false },
               plugins: {
                 legend: { display: false },
                 tooltip: { callbacks: { label: (ctx) => `${ctx.dataset.label}: ${brl(ctx.parsed.y)}` } }
               },
-              scales: {
-                x: baseScales.x,
-                y: { ...baseScales.y, position: 'left' },
-                y1: {
-                  type: 'linear',
-                  position: 'right',
-                  grid: { drawOnChartArea: false },
-                  ticks: { font: { size: 10 }, color: '#0b769f', callback: compactBRL }
-                }
-              }
+              scales: getModernLineScales(true)
             }
           });
-          enableChartHoverTooltip(cGeral, chartInstances.geral);
+          enableChartHoverTooltip(cGeral, chartInstances.geral, defaultMonthIdx);
+          chartInstances.geral.update('none');
         }
 
-        // ---- CARD 2: CARTÃO DE CRÉDITO TOTAL (LINHA ÚNICA) ----
+        // ---- CARD 3: CARTÃO DE CRÉDITO TOTAL (LINHA ÚNICA) ----
         const cCartTotal = document.getElementById('chart-cartoes-total');
         if (cCartTotal) {
           destroyChart('cartoesTotal');
           chartInstances.cartoesTotal = new Chart(cCartTotal.getContext('2d'), {
             type: 'line',
+            plugins: [modernLinePlugin],
             data: {
               labels,
               datasets: [{
                 label: 'Total Cartões',
                 data: cartoesTotalArr,
                 borderColor: '#ff2100',
-                backgroundColor: 'rgba(255, 33, 0, 0.14)',
-                pointStyle: 'circle',
-                  pointBorderWidth: 0,
-                pointBackgroundColor: '#ff2100',
-                pointBorderColor: '#ff2100',
-                fill: true,
-                borderWidth: 2.5,
-                pointRadius: 4.5,
-                pointHoverRadius: 6,
-                  pointHitRadius: 18,
-                tension: 0.3
+                backgroundColor: makeLineGradient('#ff2100', 0.28),
+                borderWidth: 2,
+                borderCapStyle: 'round',
+                borderJoinStyle: 'round',
+                fill: 'origin',
+                pointRadius: 0,
+                pointHoverRadius: 0,
+                pointHitRadius: 20,
+                tension: 0.45
               }]
             },
             options: {
               responsive: true,
               maintainAspectRatio: false,
+              layout: { padding: { top: 24, left: 6, right: 6, bottom: 2 } },
               interaction: { mode: 'index', intersect: false },
               hover: { mode: 'index', intersect: false },
               plugins: {
                 legend: { display: false },
-                tooltip: { callbacks: { label: (ctx) => `Cartões: ${brl(ctx.parsed.y)}` } }
+                tooltip: { enabled: false }
               },
-              scales: baseScales
+              scales: getModernLineScales(false)
             }
           });
-          enableChartHoverTooltip(cCartTotal, chartInstances.cartoesTotal);
+          enableChartHoverTooltip(cCartTotal, chartInstances.cartoesTotal, defaultMonthIdx);
+          chartInstances.cartoesTotal.update('none');
         }
 
         // ---- CARD 3: CARTÕES INDIVIDUALIZADOS POR BANDEIRA / EMISSOR ----
@@ -3519,28 +4202,28 @@
                   label: name,
                   data: cartoesPorEmissor[name],
                   borderColor: col,
-                  backgroundColor: col,
-                  pointStyle: 'circle',
-                  pointBorderWidth: 0,
-                  pointBackgroundColor: col,
-                  pointBorderColor: col,
-                  borderWidth: 2.2,
-                  pointRadius: 4.5,
-                  pointHoverRadius: 6,
-                  pointHitRadius: 18,
-                  tension: 0.3
+                  backgroundColor: makeLineGradient(col, 0.20),
+                  borderWidth: 1.8,
+                  borderCapStyle: 'round',
+                  borderJoinStyle: 'round',
+                  fill: 'origin',
+                  pointRadius: 0,
+                  pointHoverRadius: 0,
+                  pointHitRadius: 20,
+                  tension: 0.45
                 };
               })
             : [{
                 label: 'Sem lançamentos de cartão',
                 data: Array(12).fill(0),
                 borderColor: '#94a3b8',
-                pointStyle: 'circle',
-                  pointBorderWidth: 0,
-                pointBackgroundColor: '#94a3b8',
-                pointBorderColor: '#94a3b8',
-                borderWidth: 2,
-                pointRadius: 3
+                borderWidth: 1.8,
+                borderCapStyle: 'round',
+                borderJoinStyle: 'round',
+                fill: false,
+                pointRadius: 0,
+                pointHoverRadius: 0,
+                tension: 0.45
               }];
 
           const legEl = document.getElementById('legend-cartoes-individual');
@@ -3549,27 +4232,30 @@
               ? issuers.map((name, idx) => {
                   const col = palette[idx % palette.length];
                   const svg = brandSvg(name);
-                  return `<span class="inline-flex items-center gap-1.5 text-[11px] font-semibold text-slate-700"><span class="w-2.5 h-2.5 inline-block rounded-full" style="background:${col};"></span>${svg}<span>${escapeHtml(name)}</span></span>`;
+                  return `<span class="inline-flex items-center gap-1.5 text-[11px] font-semibold text-slate-700" title="${escapeHtml(name)}"><span class="w-2.5 h-2.5 inline-block rounded-full" style="background:${col};"></span>${svg ? svg : `<span>${escapeHtml(name)}</span>`}</span>`;
                 }).join('')
               : `<span class="text-[11px] text-slate-400">Sem lançamentos de cartão no ano</span>`;
           }
 
           chartInstances.cartoesInd = new Chart(cCartInd.getContext('2d'), {
             type: 'line',
+            plugins: [modernLinePlugin],
             data: { labels, datasets: datasetsInd },
             options: {
               responsive: true,
               maintainAspectRatio: false,
+              layout: { padding: { top: 20, left: 6, right: 6, bottom: 2 } },
               interaction: { mode: 'index', intersect: false },
               hover: { mode: 'index', intersect: false },
               plugins: {
                 legend: { display: false },
-                tooltip: { callbacks: { label: (ctx) => `${ctx.dataset.label}: ${brl(ctx.parsed.y)}` } }
+                tooltip: { enabled: issuers.length > 1, callbacks: { label: (ctx) => `${ctx.dataset.label}: ${brl(ctx.parsed.y)}` } }
               },
-              scales: baseScales
+              scales: getModernLineScales(false)
             }
           });
-          enableChartHoverTooltip(cCartInd, chartInstances.cartoesInd);
+          enableChartHoverTooltip(cCartInd, chartInstances.cartoesInd, defaultMonthIdx);
+          chartInstances.cartoesInd.update('none');
         }
 
         // ---- CARD 4: RESULTADO MENSAL (ENTRADAS - SAÍDAS) ----
@@ -3600,7 +4286,7 @@
                 x: baseScales.x,
                 y: {
                   grid: { color: 'rgba(148, 163, 184, 0.18)' },
-                  ticks: { font: { size: 10 }, color: '#64748b', callback: compactBRL }
+                  ticks: { font: { size: 10 }, color: '#334155', callback: compactBRL }
                 }
               }
             }
@@ -3608,44 +4294,61 @@
           enableChartHoverTooltip(cRes, chartInstances.resultado);
         }
 
-        // ---- CARD 5: EVOLUÇÃO ENTRADAS ASABB ----
+        // ---- CARD 6: RECEITA (ASABB + SALÁRIO) ----
         const cAsabb = document.getElementById('chart-asabb');
         if (cAsabb) {
           destroyChart('asabb');
           chartInstances.asabb = new Chart(cAsabb.getContext('2d'), {
             type: 'line',
+            plugins: [modernLinePlugin],
             data: {
               labels,
-              datasets: [{
-                label: 'ASABB',
-                data: asabbArr,
-                borderColor: '#00b050',
-                backgroundColor: 'rgba(0, 176, 80, 0.14)',
-                pointStyle: 'circle',
-                  pointBorderWidth: 0,
-                pointBackgroundColor: '#00b050',
-                pointBorderColor: '#00b050',
-                fill: true,
-                borderWidth: 2.5,
-                pointRadius: 4.5,
-                pointHoverRadius: 6,
-                  pointHitRadius: 18,
-                tension: 0.3
-              }]
+              datasets: [
+                {
+                  label: 'ASABB',
+                  data: asabbArr,
+                  borderColor: '#00b050',
+                  backgroundColor: makeLineGradient('#00b050', 0.24),
+                  borderWidth: 1.8,
+                  borderCapStyle: 'round',
+                  borderJoinStyle: 'round',
+                  fill: 'origin',
+                  pointRadius: 0,
+                  pointHoverRadius: 0,
+                  pointHitRadius: 20,
+                  tension: 0.45
+                },
+                {
+                  label: 'Salário',
+                  data: salarioArr,
+                  borderColor: '#0b769f',
+                  backgroundColor: makeLineGradient('#0b769f', 0.24),
+                  borderWidth: 1.8,
+                  borderCapStyle: 'round',
+                  borderJoinStyle: 'round',
+                  fill: 'origin',
+                  pointRadius: 0,
+                  pointHoverRadius: 0,
+                  pointHitRadius: 20,
+                  tension: 0.45
+                }
+              ]
             },
             options: {
               responsive: true,
               maintainAspectRatio: false,
+              layout: { padding: { top: 14, left: 6, right: 6, bottom: 2 } },
               interaction: { mode: 'index', intersect: false },
               hover: { mode: 'index', intersect: false },
               plugins: {
                 legend: { display: false },
-                tooltip: { callbacks: { label: (ctx) => `ASABB: ${brl(ctx.parsed.y)}` } }
+                tooltip: { enabled: true, callbacks: { label: (ctx) => `${ctx.dataset.label}: ${brl(ctx.parsed.y)}` } }
               },
-              scales: baseScales
+              scales: getModernLineScales(false)
             }
           });
-          enableChartHoverTooltip(cAsabb, chartInstances.asabb);
+          enableChartHoverTooltip(cAsabb, chartInstances.asabb, defaultMonthIdx);
+          chartInstances.asabb.update('none');
         }
         setTimeout(syncCarouselCloneImages, 450);
       } catch (err) {
@@ -3795,6 +4498,440 @@
     document.addEventListener('click', (e) => {
       if (!e.target.closest('#track-entradas')) hideGoalTooltip('entradas');
       if (!e.target.closest('#track-saidas')) hideGoalTooltip('saidas');
+    });
+
+    window.switchNavSection = (section) => {
+      const btnDash = document.getElementById('nav-btn-dashboard');
+      const btnLanc = document.getElementById('nav-btn-lancamentos');
+      const btnCart = document.getElementById('nav-btn-cartoes');
+      const tabsBar = document.getElementById('lancamentos-tabs-bar');
+      const secCartoes = document.getElementById('section-cartoes');
+
+      if (btnDash) btnDash.classList.toggle('active', section === 'dashboard');
+      if (btnLanc) btnLanc.classList.toggle('active', section === 'lancamentos');
+      if (btnCart) btnCart.classList.toggle('active', section === 'cartoes');
+
+      if (section === 'cartoes') {
+        if (tabsBar) tabsBar.classList.add('hidden');
+        closeExpandedPanel();
+        if (secCartoes) {
+          secCartoes.classList.remove('hidden');
+          renderSavedCardInstallments();
+          secCartoes.scrollIntoView({ behavior: 'smooth', block: 'start' });
+        }
+      } else if (section === 'dashboard') {
+        if (secCartoes) secCartoes.classList.add('hidden');
+        if (tabsBar) tabsBar.classList.add('hidden');
+        closeExpandedPanel();
+        window.scrollTo({ top: 0, behavior: 'smooth' });
+      } else if (section === 'lancamentos') {
+        if (secCartoes) secCartoes.classList.add('hidden');
+        if (tabsBar) tabsBar.classList.remove('hidden');
+        if (!activePanel) togglePanel('extrato');
+        tabsBar?.scrollIntoView({ behavior: 'smooth', block: 'nearest' });
+      }
+    };
+
+    if (typeof Chart !== 'undefined') {
+      Chart.defaults.font.family = "'Trebuchet MS', sans-serif";
+      Object.assign(Chart.defaults.plugins.tooltip, {
+        backgroundColor: '#ffffff',
+        titleColor: '#334155',
+        bodyColor: '#0f172a',
+        borderColor: '#e2e8f0',
+        borderWidth: 1,
+        cornerRadius: 12,
+        padding: 10,
+        titleFont: { family: "'Trebuchet MS', sans-serif", size: 11, weight: '600' },
+        bodyFont: { family: "'Trebuchet MS', sans-serif", size: 13, weight: '700' },
+        boxPadding: 5,
+        usePointStyle: true
+      });
+    }
+
+
+    // ==================== CARTÕES DE CRÉDITO: EXTRAÇÃO DE FATURA PDF & PROJEÇÃO ====================
+    if (typeof pdfjsLib !== 'undefined') {
+      pdfjsLib.GlobalWorkerOptions.workerSrc = 'https://cdnjs.cloudflare.com/ajax/libs/pdf.js/3.11.174/pdf.worker.min.js';
+    }
+
+    let pendingPdfInstallments = [];
+
+    function loadSavedCardInstallments() {
+      try {
+        return JSON.parse(localStorage.getItem('personal_card_installments') || '[]');
+      } catch (_) {
+        return [];
+      }
+    }
+
+    function saveCardInstallmentsStore(list) {
+      localStorage.setItem('personal_card_installments', JSON.stringify(list || []));
+    }
+
+    function detectCardBrandFromText(text) {
+      const u = String(text || '').toUpperCase().normalize('NFD').replace(/[\u0300-\u036f]/g, '');
+      if (/\bELO\b|NANQUIM|GRAFITE/.test(u)) return 'Elo';
+      if (/MASTERCARD|MASTER\s*CARD/.test(u)) return 'Mastercard';
+      if (/\bVISA\b/.test(u)) return 'Visa';
+      if (/AMEX|AMERICAN\s*EXPRESS/.test(u)) return 'Amex';
+      return 'Cartão';
+    }
+
+    function detectInvoiceMonthFromText(text) {
+      const mVenc = text.match(/Vencimento[\s\S]{0,60}?(\d{2})\/(\d{2})\/(\d{4})/i);
+      if (mVenc) return `${mVenc[3]}-${mVenc[2]}`;
+      const mDate = text.match(/(\d{2})\/(\d{2})\/(20\d{2})/);
+      if (mDate) return `${mDate[3]}-${mDate[2]}`;
+      return currentMonth;
+    }
+
+    async function extractInvoiceFromPDF(file) {
+      if (typeof pdfjsLib === 'undefined') {
+        throw new Error('Biblioteca PDF.js não carregada. Verifique sua conexão com a internet.');
+      }
+      const arrayBuffer = await file.arrayBuffer();
+      const pdf = await pdfjsLib.getDocument({ data: arrayBuffer }).promise;
+      let fullText = '';
+      const allLines = [];
+
+      for (let p = 1; p <= pdf.numPages; p++) {
+        const page = await pdf.getPage(p);
+        const textContent = await page.getTextContent();
+        // Agrupa itens por linha aproximada (coordenada Y)
+        const rows = [];
+        textContent.items.forEach(item => {
+          const str = String(item.str || '').trim();
+          if (!str) return;
+          const y = Math.round(item.transform[5] / 4) * 4;
+          const x = item.transform[4];
+          let row = rows.find(r => Math.abs(r.y - y) <= 4);
+          if (!row) {
+            row = { y, parts: [] };
+            rows.push(row);
+          }
+          row.parts.push({ x, str });
+        });
+        rows.sort((a, b) => b.y - a.y);
+        rows.forEach(r => {
+          r.parts.sort((a, b) => a.x - b.x);
+          const line = r.parts.map(pt => pt.str).join(' ').replace(/\s+/g, ' ').trim();
+          if (line) {
+            allLines.push(line);
+            fullText += line + '\n';
+          }
+        });
+      }
+
+      const brand = detectCardBrandFromText(fullText);
+      const refMonth = detectInvoiceMonthFromText(fullText);
+      const installments = [];
+
+      // Captura linhas com "PARC XX/YY" (ex: "18/10 LATAM AIR MNI PARC 02/04 SAO PAULO BR R$ 974,06")
+      // ou "XX/YY" acompanhado de valor monetário
+      const parcRegex = /\b(?:PARC\.?\s*)?(\d{2})\s*\/\s*(\d{2})\b/i;
+      const moneyRegex = /R\$?\s*(-?\d{1,3}(?:\.\d{3})*,\d{2})|(-?\d{1,3}(?:\.\d{3})*,\d{2})\s*$/i;
+
+      allLines.forEach((line, idx) => {
+        // Ignora cabeçalhos de página ("Página 2/5") ou datas isoladas
+        if (/P[aá]gina\s*\d+\/\d+/i.test(line)) return;
+        const hasParcWord = /\bPARC\b/i.test(line);
+        const mParc = line.match(parcRegex);
+        if (!mParc) return;
+
+        // Se não tem a palavra PARC, exige que haja uma data DD/MM antes para não confundir a própria data com parcela
+        const cur = parseInt(mParc[1], 10);
+        const tot = parseInt(mParc[2], 10);
+        if (isNaN(cur) || isNaN(tot) || tot < 2 || cur < 1 || cur > tot || tot > 48) return;
+        if (!hasParcWord && !/^\d{2}\/\d{2}\s+/.test(line)) return;
+
+        const mMoney = line.match(moneyRegex);
+        if (!mMoney) return;
+        const rawVal = mMoney[1] || mMoney[2];
+        const valor = parseBRNumber(rawVal);
+        if (isNaN(valor) || valor <= 0) return;
+
+        // Limpa descrição removendo data inicial, PARC XX/YY, país e valor
+        let desc = line
+          .replace(/^\d{2}\/\d{2}\s*/, '')
+          .replace(/\bPARC\.?\s*\d{2}\s*\/\s*\d{2}\b/i, '')
+          .replace(/R\$?\s*-?\d{1,3}(?:\.\d{3})*,\d{2}.*$/i, '')
+          .replace(/\bBR\b\s*$/i, '')
+          .replace(/\s+/g, ' ')
+          .trim();
+        if (!desc) desc = 'Compra parcelada';
+
+        const remaining = tot - cur;
+        installments.push({
+          id: `${Date.now()}_${idx}`,
+          selected: remaining > 0,
+          brand,
+          refMonth,
+          descricao: desc,
+          cur,
+          tot,
+          remaining,
+          valor
+        });
+      });
+
+      return { brand, refMonth, installments };
+    }
+
+    function renderPdfPreview() {
+      const tbody = document.getElementById('pdf-preview-tbody');
+      const sumEl = document.getElementById('pdf-preview-summary');
+      if (!tbody) return;
+
+      tbody.innerHTML = pendingPdfInstallments.map((item, i) => {
+        const parcStr = `${String(item.cur).padStart(2, '0')}/${String(item.tot).padStart(2, '0')}`;
+        const remBadge = item.remaining > 0
+          ? `<span class="px-2 py-0.5 rounded-full bg-indigo-50 text-indigo-700 font-bold">${item.remaining}x</span>`
+          : `<span class="px-2 py-0.5 rounded-full bg-slate-200 text-slate-500 font-semibold">Encerra agora</span>`;
+        return `
+          <tr class="${item.remaining === 0 ? 'opacity-55' : ''}">
+            <td class="px-3 py-2">
+              <input type="checkbox" ${item.selected ? 'checked' : ''} ${item.remaining === 0 ? 'disabled' : ''}
+                onchange="togglePdfInstallment(${i}, this.checked)" class="rounded" />
+            </td>
+            <td class="px-2 py-2 font-semibold text-slate-800">${escapeHtml(item.descricao)}</td>
+            <td class="px-2 py-2 text-center tabular-nums text-slate-600">${parcStr}</td>
+            <td class="px-2 py-2 text-center">${remBadge}</td>
+            <td class="px-3 py-2 text-right font-bold tabular-nums text-saida">${brl(item.valor)}</td>
+          </tr>`;
+      }).join('');
+
+      const sel = pendingPdfInstallments.filter(x => x.selected && x.remaining > 0);
+      const totalFut = sel.reduce((acc, x) => acc + (x.valor * x.remaining), 0);
+      if (sumEl) {
+        sumEl.textContent = `${sel.length} parcelamento(s) ativo(s) · Total futuro: ${brl(totalFut)}`;
+      }
+    }
+
+    window.togglePdfInstallment = (i, checked) => {
+      if (pendingPdfInstallments[i]) {
+        pendingPdfInstallments[i].selected = checked;
+        renderPdfPreview();
+      }
+    };
+
+    document.getElementById('pdf-invoice-input')?.addEventListener('change', async (e) => {
+      const file = e.target.files[0];
+      if (!file) return;
+      document.getElementById('pdf-file-label').textContent = `Lendo ${file.name}...`;
+
+      try {
+        const res = await extractInvoiceFromPDF(file);
+        pendingPdfInstallments = res.installments;
+        document.getElementById('pdf-file-label').textContent = file.name;
+        document.getElementById('pdf-brand-select').value = res.brand;
+        document.getElementById('pdf-ref-month').value = res.refMonth;
+
+        if (!pendingPdfInstallments.length) {
+          showToast('Nenhuma compra parcelada encontrada neste PDF.');
+          document.getElementById('pdf-preview-box').classList.add('hidden');
+          return;
+        }
+        renderPdfPreview();
+        document.getElementById('pdf-preview-box').classList.remove('hidden');
+      } catch (err) {
+        console.error(err);
+        document.getElementById('pdf-file-label').textContent = 'Clique para anexar a fatura do cartão (.PDF)';
+        showToast('Erro ao ler PDF: ' + err.message);
+      }
+    });
+
+    document.getElementById('btn-cancel-pdf-preview')?.addEventListener('click', () => {
+      pendingPdfInstallments = [];
+      document.getElementById('pdf-invoice-input').value = '';
+      document.getElementById('pdf-file-label').textContent = 'Clique para anexar a fatura do cartão (.PDF)';
+      document.getElementById('pdf-preview-box').classList.add('hidden');
+    });
+
+    async function syncCardProjectionsToSupabase(allSavedInstallments) {
+      if (!supabaseClient) return;
+      // Agrupa todas as prestações futuras por (mês futuro + bandeira)
+      const grouped = new Map();
+      const touchedMonths = new Set();
+
+      (allSavedInstallments || []).forEach(item => {
+        const rem = Number(item.remaining || 0);
+        if (rem <= 0) return;
+        for (let k = 1; k <= rem; k++) {
+          const targetYm = shiftMonth(item.refMonth, k);
+          const nextCur = Number(item.cur) + k;
+          const tot = Number(item.tot);
+          const brand = item.brand || 'Cartão';
+          const key = `${targetYm}|${brand}`;
+          touchedMonths.add(targetYm);
+
+          if (!grouped.has(key)) {
+            grouped.set(key, {
+              ano_mes: targetYm,
+              brand,
+              totalValor: 0,
+              repCur: nextCur,
+              repTot: tot
+            });
+          }
+          const g = grouped.get(key);
+          g.totalValor += Number(item.valor || 0);
+          // Usa a parcela de maior prazo como referência (xx/xx) para o resumo da bandeira
+          if (tot > g.repTot || (tot === g.repTot && nextCur < g.repCur)) {
+            g.repCur = nextCur;
+            g.repTot = tot;
+          }
+        }
+      });
+
+      // Garante que os meses futuros existam e remove projeções antigas desses meses antes de reinserir os totais somados
+      for (const ym of touchedMonths) {
+        await ensureMonthExists(ym);
+        await supabaseClient
+          .from('lancamentos')
+          .delete()
+          .eq('ano_mes', ym)
+          .eq('categoria', 'Cartões')
+          .ilike('descricao', '%- Compras parceladas (%');
+      }
+
+      const rowsToInsert = Array.from(grouped.values()).map(g => {
+        const xx = String(g.repCur).padStart(2, '0');
+        const yy = String(g.repTot).padStart(2, '0');
+        return {
+          ano_mes: g.ano_mes,
+          tipo: 'debito',
+          categoria: 'Cartões',
+          descricao: `${g.brand} - Compras parceladas (${xx}/${yy})`,
+          valor: Number(g.totalValor.toFixed(2)),
+          data_lancamento: `${g.ano_mes}-20`,
+          origem_id: `CARD_PROJ:${g.ano_mes}:${g.brand.toUpperCase()}`
+        };
+      });
+
+      if (rowsToInsert.length) {
+        let { error } = await supabaseClient
+          .from('lancamentos')
+          .upsert(rowsToInsert, { onConflict: 'origem_id' });
+        if (error && /origem_id/i.test(error.message)) {
+          const fallback = rowsToInsert.map(({ origem_id, ...rest }) => rest);
+          const res = await supabaseClient.from('lancamentos').insert(fallback);
+          error = res.error;
+        }
+        if (error) throw error;
+      }
+    }
+
+    document.getElementById('btn-save-pdf-installments')?.addEventListener('click', async () => {
+      const brand = document.getElementById('pdf-brand-select').value || 'Cartão';
+      const refMonth = document.getElementById('pdf-ref-month').value || currentMonth;
+      const selected = pendingPdfInstallments
+        .filter(x => x.selected && x.remaining > 0)
+        .map(x => ({ ...x, brand, refMonth }));
+
+      if (!selected.length) return showToast('Nenhuma prestação futura selecionada.');
+
+      const btn = document.getElementById('btn-save-pdf-installments');
+      btn.disabled = true;
+      btn.textContent = 'Projetando...';
+
+      try {
+        await autoBackup(`Antes de: Projetar fatura ${brand} (${refMonth})`);
+        // Substitui registros anteriores da mesma bandeira e mês de referência
+        const existing = loadSavedCardInstallments().filter(x => !(x.brand === brand && x.refMonth === refMonth));
+        const merged = [...existing, ...selected];
+        saveCardInstallmentsStore(merged);
+
+        await syncCardProjectionsToSupabase(merged);
+
+        pendingPdfInstallments = [];
+        document.getElementById('pdf-invoice-input').value = '';
+        document.getElementById('pdf-file-label').textContent = 'Clique para anexar a fatura do cartão (.PDF)';
+        document.getElementById('pdf-preview-box').classList.add('hidden');
+
+        renderSavedCardInstallments();
+        showToast(`Prestações de ${brand} projetadas nos meses futuros!`);
+        loadMonthData(currentMonth);
+      } catch (err) {
+        console.error(err);
+        showToast('Erro ao projetar prestações: ' + err.message);
+      } finally {
+        btn.disabled = false;
+        btn.textContent = 'Projetar Prestações nos Meses Futuros';
+      }
+    });
+
+    function renderSavedCardInstallments() {
+      const container = document.getElementById('cards-installments-list');
+      if (!container) return;
+      const list = loadSavedCardInstallments();
+      if (!list.length) {
+        container.innerHTML = `<div class="p-6 text-xs text-slate-400 text-center bg-slate-50 rounded-xl">Nenhuma fatura em PDF importada ainda.</div>`;
+        return;
+      }
+
+      // Agrupa por bandeira
+      const byBrand = {};
+      list.forEach(item => {
+        const b = item.brand || 'Cartão';
+        if (!byBrand[b]) byBrand[b] = [];
+        byBrand[b].push(item);
+      });
+
+      container.innerHTML = Object.entries(byBrand).map(([brand, items]) => {
+        const totalMensal = items.reduce((s, x) => s + Number(x.valor || 0), 0);
+        const totalRestante = items.reduce((s, x) => s + Number(x.valor || 0) * Number(x.remaining || 0), 0);
+        const rowsHtml = items.map(it => {
+          const parcStr = `${String(it.cur).padStart(2, '0')}/${String(it.tot).padStart(2, '0')}`;
+          const lastMonth = formatMonthShort(shiftMonth(it.refMonth, it.remaining));
+          return `
+            <tr class="hover:bg-slate-50">
+              <td class="px-3 py-2 font-semibold text-slate-800">${escapeHtml(it.descricao)}</td>
+              <td class="px-2 py-2 text-center tabular-nums text-slate-600">${parcStr}</td>
+              <td class="px-2 py-2 text-center font-bold text-indigo-700">${it.remaining}x (até ${lastMonth})</td>
+              <td class="px-3 py-2 text-right font-bold tabular-nums text-saida">${brl(it.valor)}</td>
+            </tr>`;
+        }).join('');
+
+        return `
+          <div class="rounded-2xl bg-slate-50 overflow-hidden">
+            <div class="px-4 py-2.5 bg-slate-100 flex flex-wrap items-center justify-between gap-2">
+              <span class="text-xs font-bold uppercase text-slate-800">${escapeHtml(brand)} &middot; ${items.length} compra(s)</span>
+              <span class="text-xs font-bold text-slate-600 tabular-nums">Parcela atual: ${brl(totalMensal)} &middot; Saldo futuro: ${brl(totalRestante)}</span>
+            </div>
+            <div class="overflow-x-auto">
+              <table class="w-full text-xs text-left">
+                <thead class="text-slate-400 uppercase bg-slate-50">
+                  <tr>
+                    <th class="px-3 py-1.5">Compra</th>
+                    <th class="px-2 py-1.5 text-center">Atual</th>
+                    <th class="px-2 py-1.5 text-center">Restam</th>
+                    <th class="px-3 py-1.5 text-right">Valor</th>
+                  </tr>
+                </thead>
+                <tbody class="divide-y divide-slate-200/60">${rowsHtml}</tbody>
+              </table>
+            </div>
+          </div>`;
+      }).join('');
+    }
+
+    document.getElementById('btn-clear-all-card-installments')?.addEventListener('click', async () => {
+      if (!confirm('Deseja limpar todas as projeções de compras parceladas de cartões?')) return;
+      try {
+        await autoBackup('Antes de: Limpar projeções de cartões');
+        saveCardInstallmentsStore([]);
+        await supabaseClient
+          .from('lancamentos')
+          .delete()
+          .eq('categoria', 'Cartões')
+          .ilike('descricao', '%- Compras parceladas (%');
+        renderSavedCardInstallments();
+        showToast('Projeções de cartões removidas.');
+        loadMonthData(currentMonth);
+      } catch (err) {
+        showToast('Erro ao limpar projeções: ' + err.message);
+      }
     });
 
     // Inicialização
